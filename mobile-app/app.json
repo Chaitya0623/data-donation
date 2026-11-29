@@ -2,11 +2,12 @@
   "expo": {
     "name": "Arbiter Data Donation",
     "slug": "arbiter-data-donation",
-    "version": "1.0.0",
+    "scheme": "arbiterdonation",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "plugins": ["./plugins/withScreenCapture"],
+    "plugins": ["expo-router", "expo-secure-store", "./plugins/withFeedObserver"],
     "ios": {
       "supportsTablet": true
     },
@@ -18,6 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.anonymous.arbiterdatadonation"
     },
     "web": {

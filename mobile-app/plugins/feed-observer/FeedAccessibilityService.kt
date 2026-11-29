@@ -1,0 +1,159 @@
+package com.anonymous.arbiterdatadonation
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Reads the on-screen text of supported social apps (the same information
+ * TalkBack reads aloud) while the donor has collection switched on.
+ *
+ * Privacy rules applied here, before anything is written to disk:
+ *  - only the packages in res/xml/feed_observer_service.xml deliver events;
+ *  - nothing is read while collection is paused;
+ *  - editable and password fields are never read (no typed text, ever);
+ *  - screens whose window class looks like messages, stories, notifications,
+ *    settings, login or compose are skipped entirely.
+ *
+ * Snapshots are raw on-device intermediates. The JS layer parses them into
+ * post sightings, applies the eligibility rule and deletes the raw batch.
+ */
+class FeedAccessibilityService : AccessibilityService() {
+  private val handler = Handler(Looper.getMainLooper())
+  private var captureScheduled = false
+  private var lastScreenClass = ""
+  private var lastSnapshotSignature = 0
+  private val captureRunnable = Runnable { capture() }
+
+  override fun onServiceConnected() {
+    super.onServiceConnected()
+    connected = true
+  }
+
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    if (event == null) return
+    val app = event.packageName?.toString() ?: return
+    if (app !in PLATFORM_PACKAGES) return
+    if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+      lastScreenClass = event.className?.toString().orEmpty()
+    }
+    if (!SnapshotStore.isCollecting(this)) return
+
+    // Throttle, not debounce: a continuous scroll still yields a snapshot
+    // every CAPTURE_INTERVAL_MS instead of none until the scroll stops.
+    if (!captureScheduled) {
+      captureScheduled = true
+      handler.postDelayed(captureRunnable, CAPTURE_INTERVAL_MS)
+    }
+  }
+
+  private fun capture() {
+    captureScheduled = false
+    if (!SnapshotStore.isCollecting(this)) return
+    val root = rootInActiveWindow ?: return
+    try {
+      val app = root.packageName?.toString() ?: return
+      if (app !in PLATFORM_PACKAGES) return
+      if (isBlockedScreen(lastScreenClass)) {
+        SnapshotStore.countBlocked(this)
+        return
+      }
+
+      val nodes = JSONArray()
+      collect(root, nodes, 0)
+      if (nodes.length() == 0) return
+
+      val signature = nodes.toString().hashCode()
+      if (signature == lastSnapshotSignature) return
+      lastSnapshotSignature = signature
+
+      val snapshot = JSONObject()
+        .put("v", 1)
+        .put("app", app)
+        .put("at", System.currentTimeMillis())
+        .put("screen", lastScreenClass)
+        .put("nodes", nodes)
+      SnapshotStore.append(this, app, snapshot.toString())
+    } catch (error: Exception) {
+      android.util.Log.w(TAG, "Could not read the screen.", error)
+    } finally {
+      recycle(root)
+    }
+  }
+
+  private fun collect(node: AccessibilityNodeInfo, out: JSONArray, depth: Int) {
+    if (out.length() >= MAX_NODES || depth > MAX_DEPTH) return
+    if (!node.isVisibleToUser) return
+    if (node.isEditable || node.isPassword) return
+
+    val text = node.text?.toString()?.trim().orEmpty()
+    val description = node.contentDescription?.toString()?.trim().orEmpty()
+    if (text.isNotEmpty() || description.isNotEmpty()) {
+      val bounds = Rect()
+      node.getBoundsInScreen(bounds)
+      val entry = JSONObject()
+      if (text.isNotEmpty()) entry.put("t", text.take(MAX_TEXT))
+      if (description.isNotEmpty()) entry.put("d", description.take(MAX_TEXT))
+      node.viewIdResourceName?.substringAfter(":id/")?.let { entry.put("id", it) }
+      entry.put("b", JSONArray(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)))
+      out.put(entry)
+    }
+
+    for (index in 0 until node.childCount) {
+      val child = node.getChild(index) ?: continue
+      try {
+        collect(child, out, depth + 1)
+      } finally {
+        recycle(child)
+      }
+    }
+  }
+
+  @Suppress("DEPRECATION")
+  private fun recycle(node: AccessibilityNodeInfo) {
+    // A no-op from Android 13; still required below it.
+    node.recycle()
+  }
+
+  override fun onInterrupt() = Unit
+
+  override fun onDestroy() {
+    handler.removeCallbacks(captureRunnable)
+    connected = false
+    super.onDestroy()
+  }
+
+  companion object {
+    private const val TAG = "FeedAccessibility"
+    private const val CAPTURE_INTERVAL_MS = 800L
+    private const val MAX_NODES = 400
+    private const val MAX_DEPTH = 40
+    private const val MAX_TEXT = 2_000
+
+    /** Keep in sync with packageNames in res/xml/feed_observer_service.xml. */
+    val PLATFORM_PACKAGES = setOf(
+      "com.instagram.android",
+      "com.twitter.android",
+    )
+
+    private val BLOCKED_SCREEN_TOKENS = listOf(
+      "direct", "message", "inbox", "chat", "thread",
+      "story", "stories", "notification", "settings",
+      "login", "signup", "password", "compose", "camera",
+    )
+
+    fun isBlockedScreen(screenClass: String): Boolean {
+      val lower = screenClass.lowercase()
+      return BLOCKED_SCREEN_TOKENS.any { lower.contains(it) }
+    }
+
+    @Volatile
+    var connected = false
+      private set
+  }
+}

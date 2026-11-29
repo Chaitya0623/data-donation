@@ -1,80 +1,104 @@
-# Arbiter Data Donation mobile app
+# Arbiter Data Donation: mobile app
 
-Cross-platform Expo starter for the privacy-first companion app. It currently
-implements the local product flow and two feed-capture feasibility experiments:
+An Android app that records which **public** posts Instagram and X show a donor in the native apps,
+so they can donate that feed to Arbiter, just as the browser extension does on desktop.
 
-1. Import a JSON platform export through the native file picker.
-2. Review public and ineligible items locally.
-3. Give explicit donation consent.
-4. Enter an Arbiter pairing code.
-5. View the upload queue boundary.
-6. Compare an embedded mobile-web session with Android app-window capture.
+## How it works
 
-The UI deliberately does not pretend to upload data yet. The real integration
-needs the deployed Arbiter API base URL and the donation API contract described
-in the repository guide.
+```
+Instagram / X app on screen
+  └─ FeedAccessibilityService (Kotlin)   reads on-screen text while collection is on
+       └─ raw snapshots, on device       filesDir/feed_snapshots/*.jsonl
+            └─ parser (TypeScript)       recognises feed posts, drops everything else
+                 └─ sightings, on device the donor reviews them, switches any off
+                      └─ Donate          Arbiter checks each author → only public posts are sent
+```
 
-## Test locally without Arbiter
+- **Why accessibility:** a phone app can't read another app's network traffic (Android ignores
+  user certificates, and the apps pin theirs), and having a vision model read screenshots costs GPU
+  time for every frame. The accessibility tree gives structured text (author handle, post text,
+  "Sponsored" labels) for free, on the phone. This is the same information TalkBack reads aloud.
+- **Why the server checks privacy:** screen text doesn't show whether an author's account is
+  private. Arbiter already collects these platforms, so the app asks it about authors before
+  sending any content. See [docs/mobile-api-proposal.md](docs/mobile-api-proposal.md). **Those
+  routes don't exist on Arbiter yet**, so use demo mode until they do.
 
-From the home screen, choose **Connect to Arbiter**, then choose **Use local
-demo mode**. This marks the app as locally connected, lets you approve reviewed
-items, and provides a **Simulate local upload** action. Demo mode never sends
-data over the network and is not an Arbiter account connection.
+## Privacy rules (where they live)
 
-## Current import support
+| Rule | Where |
+| --- | --- |
+| Only Instagram and X deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
+| Nothing is read while collection is paused | `FeedAccessibilityService.onAccessibilityEvent` |
+| Text fields and passwords are never read | `FeedAccessibilityService.collect` |
+| Message, story, notification, settings, login and compose screens are skipped | `FeedAccessibilityService.isBlockedScreen`, `src/core/platforms.ts` |
+| Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | `src/core/parse.ts`, `DonationProvider.processSnapshots` |
+| Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
+| Only named fields are sent: no dwell, seen counts, likes or follows | `src/core/payload.ts` (`toUploadItem`) |
+| No cloud backup of app data | `app.json` (`android.allowBackup: false`) |
+| Key in secure storage, and scrubbed from errors | `src/state/storage.ts`, `src/core/arbiter.ts` (`scrub`) |
 
-The app currently selects and parses JSON files on-device. It accepts a top
-level array or an object containing `posts`, `data`, `items`, or `records`.
-Records are eligible only when they explicitly indicate public visibility
-(`authorIsPrivate: false`, `isPublic: true`, or `visibility: "public"` /
-`"everyone"`). ZIP exports and production-specific Instagram/X/TikTok/Facebook
-schemas still need dedicated adapters.
+## Run it
 
-## Feed-capture feasibility experiments
-
-Open **Test feed capture approaches** from the home screen.
-
-- **Embedded mobile web** loads Instagram's mobile website in a WebView. The
-  participant browses inside this app; this is not the native Instagram app.
-  The prototype does not inspect page data, inject scripts, or intercept
-  requests. Login may be blocked by Instagram's embedded-browser policies.
-- **Native app-window capture** is an Android 14+ prototype using Android's
-  system screen-sharing permission and app picker. It samples a frame every two
-  seconds, up to 30 frames total until they are deleted, and keeps the images
-  in the app's private cache. It does not run OCR, access another app's cache,
-  or upload frames. Use the in-app delete action to remove them and reset the
-  limit. A local Expo config plugin installs the native Android service and
-  React Native bridge during prebuild, so these changes survive regeneration
-  of the ignored `android/` directory.
-
-For the native capture test, choose a single target app in Android's system
-picker, scroll through non-sensitive content, return to Arbiter, stop the
-session, inspect the latest frame, and delete the frames afterward. Avoid
-messages, notifications, and private screens. On Android versions before 14,
-the app-window picker is unavailable, so this prototype refuses to start.
-
-Native capture has not been implemented for iOS. The embedded-web mode is
-cross-platform in source, but needs an iOS native build to test. These
-experiments are local-only and are not connected to the Arbiter upload flow.
-
-## Run
+Needs a device or emulator with Instagram and/or X installed, plus a JDK and the Android SDK. It
+doesn't work in Expo Go, which can't load the native module.
 
 ```sh
 npm install
-npm start
+npx expo run:android      # prebuilds android/ from the config plugin, builds, installs
 ```
 
-Then press `a` for Android, `i` for iOS, or `w` for web. Type checking and a
-web build are available with:
+Then, in the app: **Turn on feed reading** (Android settings) → switch **Collection** on →
+scroll Instagram or X → come back → **Review your feed** → **Donate** (demo mode or a pairing
+code).
+
+APKs installed outside the Play Store: on Android 13+, the accessibility switch is greyed out
+until you open App info → ⋮ → **Allow restricted settings**. The setup screen links to it.
+
+## Checks
 
 ```sh
-npm run typecheck
-npx expo export --platform web
+npm test                 # parser, merge, eligibility and payload tests (Node's test runner)
+npx tsc --noEmit
+npx expo lint
+npx expo-doctor
 ```
 
-The Android capture prototype requires a native development build; Expo Go
-cannot provide its MediaProjection service. Build and launch it with:
+## Tuning the parsers (the first real task)
 
-```sh
-npx expo run:android
+The per-app hints in [src/core/platforms.ts](src/core/platforms.ts) are **starting guesses**.
+Instagram and X don't document their view ids or descriptions, and they change between releases.
+The test fixtures are synthetic. To measure and fix:
+
+1. Use a **test account**. Turn collection on and scroll each app for a few minutes.
+2. Open **Developer tools** in the app. It shows the last raw screens, their view ids and text,
+   and which posts were recognised.
+3. Share raw screens to yourself, save them as fixtures in `test/`, fix the hints until the tests
+   pass, and record recall: posts recognised ÷ posts actually on screen.
+4. Also check that DMs and stories in each app really are blocked. The blocked-screen check
+   matches window class names, and Instagram may show DMs inside its main activity.
+
+## Layout
+
 ```
+src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
+src/core/           pure logic, no React Native: parse, platforms, sightings, payload, arbiter, consent
+src/state/          DonationProvider (app state, snapshot processing, donation) and storage
+src/native/         typed wrapper around the FeedObserver native module
+plugins/            config plugin + Kotlin sources copied into android/ at prebuild
+test/               node --test suites
+docs/               API proposal for the Arbiter backend team
+```
+
+`android/` is generated and git-ignored. Change native code in `plugins/feed-observer/`, never in
+`android/`.
+
+## Not built yet
+
+- **iOS.** iOS has no accessibility access to other apps. The route there is a ReplayKit
+  broadcast extension, Apple's on-device text recognition (Vision), and these same parsers.
+- **Platform data exports** (Instagram's "posts viewed", TikTok's watch history) as a second,
+  after-the-fact source. Arbiter's current rule says imported history is never uploaded, so this
+  is a policy decision first.
+- **TikTok and Facebook.** Add the package name in both places listed in the table above, plus hints.
+- **Distribution.** Google Play reviews accessibility apps that aren't for disability use strictly.
+  Plan to distribute the pilot as an APK.

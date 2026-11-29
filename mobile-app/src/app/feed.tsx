@@ -1,0 +1,127 @@
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { Sighting, SightingStatus } from '../core/types';
+import { useDonation } from '../state/DonationProvider';
+import { colors } from '../ui/kit';
+
+type Filter = 'all' | 'instagram' | 'x' | 'ads';
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'x', label: 'X' },
+  { id: 'ads', label: 'Ads' },
+];
+
+const STATUS_LABEL: Record<SightingStatus, string> = {
+  local: 'Will be donated if the author is public',
+  excluded: 'Switched off — stays on this phone',
+  not_public: 'Author not public — stays on this phone',
+  uploaded: 'Donated',
+  rejected: 'Arbiter refused it',
+};
+
+export default function Feed() {
+  const { sightings, toggleExcluded } = useDonation();
+  const [filter, setFilter] = useState<Filter>('all');
+  const insets = useSafeAreaInsets();
+
+  const visible = useMemo(
+    () =>
+      sightings.filter((sighting) =>
+        filter === 'all' ? true : filter === 'ads' ? sighting.isSponsored : sighting.platform === filter,
+      ),
+    [sightings, filter],
+  );
+
+  return (
+    <FlatList
+      data={visible}
+      keyExtractor={(item) => item.key}
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[local.list, { paddingBottom: 24 + insets.bottom }]}
+      ListHeaderComponent={
+        <View style={local.filters}>
+          {FILTERS.map((option) => (
+            <Pressable
+              key={option.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === option.id }}
+              onPress={() => setFilter(option.id)}
+              style={[local.chip, filter === option.id && local.chipActive]}
+            >
+              <Text style={[local.chipText, filter === option.id && local.chipTextActive]}>{option.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      }
+      ListEmptyComponent={
+        <Text style={local.empty}>
+          Nothing noted yet. Switch collection on, then scroll Instagram or X as usual.
+        </Text>
+      }
+      renderItem={({ item }) => <SightingRow sighting={item} onToggle={() => toggleExcluded(item.key)} />}
+    />
+  );
+}
+
+function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () => void }) {
+  const switchable = sighting.status === 'local' || sighting.status === 'excluded';
+  return (
+    <View style={local.row}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={local.meta}>
+          {sighting.platform === 'x' ? 'X' : 'Instagram'}
+          {sighting.isSponsored ? ' · Ad' : ''} · {new Date(sighting.firstSeenAt).toLocaleString()}
+        </Text>
+        <Text style={local.author}>
+          {sighting.authorName ? `${sighting.authorName} ` : ''}@{sighting.authorHandle}
+        </Text>
+        {sighting.text ? (
+          <Text style={local.text} numberOfLines={4}>
+            {sighting.text}
+          </Text>
+        ) : null}
+        <Text style={local.status}>
+          {STATUS_LABEL[sighting.status]}
+          {sighting.rejectedReason ? ` (${sighting.rejectedReason})` : ''}
+        </Text>
+      </View>
+      {switchable && (
+        <Switch
+          accessibilityLabel={`Donate post by ${sighting.authorHandle}`}
+          value={sighting.status === 'local'}
+          onValueChange={onToggle}
+          trackColor={{ false: '#d8dce5', true: '#8bb8ff' }}
+          thumbColor={sighting.status === 'local' ? colors.primary : '#f6f7fb'}
+        />
+      )}
+    </View>
+  );
+}
+
+const local = StyleSheet.create({
+  list: { gap: 10, padding: 16 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  chip: { borderColor: '#b8c5d9', borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7 },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.primaryText, fontWeight: '700' },
+  chipTextActive: { color: '#fff' },
+  empty: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 24, textAlign: 'center' },
+  row: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+  },
+  meta: { color: colors.primary, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
+  author: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  text: { color: '#364152', fontSize: 14, lineHeight: 20 },
+  status: { color: colors.muted, fontSize: 12 },
+});
