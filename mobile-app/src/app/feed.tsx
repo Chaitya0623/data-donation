@@ -75,7 +75,11 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
     DONATED_PLATFORMS.includes(sighting.platform) &&
     (sighting.status === 'local' || sighting.status === 'excluded');
   // Real handles get an "@"; YouTube channel and advertiser names are not handles.
-  const isHandle = !sighting.isSponsored && /^[A-Za-z0-9._-]+$/.test(sighting.authorHandle);
+  // On YouTube only Shorts give handles; video cards give a channel name (authorName set).
+  const isHandle =
+    !sighting.isSponsored &&
+    !(sighting.platform === 'youtube' && sighting.authorName) &&
+    /^[A-Za-z0-9._-]+$/.test(sighting.authorHandle);
   return (
     <View style={local.row}>
       <View style={{ flex: 1, gap: 4 }}>

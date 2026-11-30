@@ -95,16 +95,36 @@ export function parseVideoCard(description: string | undefined): { authorHandle:
   const segments = description.split(' - ').map((segment) => segment.trim());
   const views = segments.findIndex((segment) => VIEWS.test(segment));
   if (views < 1) return null;
-  const channel = segments[views - 1].replace(/,\s*verified$/i, '').trim();
-  if (!channel) return null;
 
-  const titleParts = segments.slice(0, views - 1);
-  while (titleParts.length && (titleParts[titleParts.length - 1] === '' || DURATION.test(titleParts[titleParts.length - 1]) || /^(live|shorts?)$/i.test(titleParts[titleParts.length - 1]))) {
+  // Home feed: "TITLE - DURATION - Go to channel NAME - NAME[, Verified] - VIEWS ...".
+  // The name is repeated, which also handles names that contain " - "
+  // ("Max Velocity - Severe Weather Center").
+  // Collaborations repeat it as "NAME and 2 more".
+  const goTo = / - Go to channel (.+?) - \1(?: and \d+ more)?(?:,\s*Verified)? - /.exec(description);
+  if (goTo) {
+    const title = trimTitle(description.slice(0, goTo.index).split(' - '));
+    return title ? { authorHandle: goTo[1].trim(), authorName: goTo[1].trim(), text: title } : null;
+  }
+
+  // Search and related lists: "TITLE - DURATION -  - NAME[, Verified] - VIEWS ...".
+  const channel = segments[views - 1].replace(/,\s*verified$/i, '').trim();
+  if (!channel || /^go to channel/i.test(channel)) return null;
+  const title = trimTitle(segments.slice(0, views - 1));
+  return title ? { authorHandle: channel, authorName: channel, text: title } : null;
+}
+
+/** Drops the trailing duration / empty / "LIVE" segments; keeps " - " inside titles. */
+function trimTitle(parts: string[]): string {
+  const titleParts = parts.map((part) => part.trim());
+  while (
+    titleParts.length &&
+    (titleParts[titleParts.length - 1] === '' ||
+      DURATION.test(titleParts[titleParts.length - 1]) ||
+      /^(live|shorts?)$/i.test(titleParts[titleParts.length - 1]))
+  ) {
     titleParts.pop();
   }
-  const title = titleParts.join(' - ').trim();
-  if (!title) return null;
-  return { authorHandle: channel, authorName: channel, text: title };
+  return titleParts.join(' - ').trim();
 }
 
 function clean(value: string | undefined): string | undefined {

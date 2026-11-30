@@ -24,6 +24,50 @@ test('video card description → channel and title', () => {
   );
 });
 
+test('home feed card: "Go to channel NAME - NAME" format', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      'Strong earthquakes hit Alaska, California, Mexico: Seismologist reacts - 11 minutes, 3 seconds - Go to channel CNN - CNN, Verified - 196 thousand views - 2 hours ago - play video',
+    ),
+    { authorHandle: 'CNN', authorName: 'CNN', text: 'Strong earthquakes hit Alaska, California, Mexico: Seismologist reacts' },
+  );
+});
+
+test('home feed card: channel names containing " - "', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      'December Will Be WORSE Than We Expected... - 16 minutes, 23 seconds - Go to channel Max Velocity - Severe Weather Center - Max Velocity - Severe Weather Center, Verified - 922 thousand views - 6 hours ago - play video',
+    ),
+    {
+      authorHandle: 'Max Velocity - Severe Weather Center',
+      authorName: 'Max Velocity - Severe Weather Center',
+      text: 'December Will Be WORSE Than We Expected...',
+    },
+  );
+});
+
+test('home feed card: collaboration ("NAME and 2 more")', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      'This Is What MAGNESIUM Does to Your KIDNEYS If You Take It EVERY DAY - 13 minutes, 1 second - Go to channel Food Facts - Food Facts and 2 more - 1.2 million views - 2 weeks ago - play video',
+    ),
+    { authorHandle: 'Food Facts', authorName: 'Food Facts', text: 'This Is What MAGNESIUM Does to Your KIDNEYS If You Take It EVERY DAY' },
+  );
+});
+
+test('home feed card: live stream ("N watching", no duration)', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      'LIVE: Ossoff ERUPTS At Hegseth! Iran War Questions Leave Pentagon Chief Under Pressure | N18G -  - Go to channel CNN-News18 - CNN-News18, Verified - 491 watching - Live - play video',
+    ),
+    {
+      authorHandle: 'CNN-News18',
+      authorName: 'CNN-News18',
+      text: 'LIVE: Ossoff ERUPTS At Hegseth! Iran War Questions Leave Pentagon Chief Under Pressure | N18G',
+    },
+  );
+});
+
 test('titles that contain " - " keep it', () => {
   assert.equal(
     parseVideoCard('NBC Nightly News Full Episode - Nov. 29 - 17 minutes, 16 seconds -  - NBC News, Verified - 628 thousand views - 14 hours ago - play video')?.text,
