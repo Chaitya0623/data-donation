@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 
+import { DONATED_PLATFORMS } from '../core/consent';
+import { PLATFORM_BY_PACKAGE, PLATFORM_LABEL } from '../core/platforms';
 import { messageOf, useDonation } from '../state/DonationProvider';
 import { Button, Card, Note, Screen, Section, Status, colors, styles } from '../ui/kit';
 
@@ -10,7 +12,10 @@ export default function Home() {
   const { status, sightings, settings, observerAvailable } = donation;
   const [busy, setBusy] = useState(false);
 
-  const waiting = sightings.filter((sighting) => sighting.status === 'local').length;
+  const waiting = sightings.filter(
+    (sighting) => sighting.status === 'local' && DONATED_PLATFORMS.includes(sighting.platform),
+  ).length;
+  const localOnly = sightings.filter((sighting) => !DONATED_PLATFORMS.includes(sighting.platform)).length;
   const uploaded = sightings.filter((sighting) => sighting.status === 'uploaded').length;
   const enabled = !!status?.serviceEnabled;
   // Switched on in settings, but Android has not started the service (it
@@ -49,7 +54,7 @@ export default function Home() {
       <Card tone="tint">
         <Text style={[styles.title, { color: '#0f3f88' }]}>See what your feed shows.</Text>
         <Text style={[styles.body, { color: '#36557f' }]}>
-          While collection is on, this app notes the public posts Instagram and X show you. Everything
+          While collection is on, this app notes the public posts Instagram, X and YouTube show you. Everything
           stays on this phone until you review it and choose to donate.
         </Text>
       </Card>
@@ -71,7 +76,7 @@ export default function Home() {
               value={enabled ? 'Turned on' : 'Turned off'}
               detail={
                 enabled
-                  ? 'Android lets this app read Instagram and X screens while collection is on.'
+                  ? 'Android lets this app read Instagram, X and YouTube screens while collection is on.'
                   : 'Allow it once in Android settings.'
               }
               tone={enabled ? 'success' : 'warning'}
@@ -124,7 +129,7 @@ export default function Home() {
         <Status
           label="3 · Review"
           value={`${sightings.length} post${sightings.length === 1 ? '' : 's'} noted`}
-          detail={`${waiting} waiting to donate · ${uploaded} donated`}
+          detail={`${waiting} waiting to donate · ${uploaded} donated${localOnly ? ` · ${localOnly} YouTube (kept on this phone)` : ''}`}
         />
         <Button label="Review your feed" kind="secondary" onPress={() => router.push('/feed')} />
       </Card>
@@ -166,7 +171,8 @@ function connectionLabel(connection: ReturnType<typeof useDonation>['settings'][
 
 function lastSeenText(lastCaptureAt: number, lastApp: string | null): string {
   if (!lastCaptureAt) return 'Open Instagram or X and scroll as usual.';
-  const app = lastApp === 'com.twitter.android' ? 'X' : lastApp === 'com.instagram.android' ? 'Instagram' : 'an app';
+  const platform = lastApp ? PLATFORM_BY_PACKAGE[lastApp] : undefined;
+  const app = platform ? PLATFORM_LABEL[platform] : 'an app';
   const minutes = Math.round((Date.now() - lastCaptureAt) / 60_000);
   return `Last read ${app} ${minutes < 1 ? 'just now' : `${minutes} min ago`}.`;
 }

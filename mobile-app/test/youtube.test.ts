@@ -1,0 +1,94 @@
+/// <reference types="node" />
+// Fixtures follow the formats YouTube 21.47 exposed on 2026-11-30 (captured
+// on a test account). They keep only public video titles and channel names.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { Snapshot, SnapshotNode } from '../src/core/types.ts';
+import { parseVideoCard, parseYouTube } from '../src/core/youtube.ts';
+
+function node(top: number, fields: Omit<SnapshotNode, 'b'>): SnapshotNode {
+  return { ...fields, b: [0, top, 1080, top + 60] };
+}
+
+function snapshot(nodes: SnapshotNode[]): Snapshot {
+  return { v: 1, app: 'com.google.android.youtube', at: Date.UTC(2026, 10, 30), screen: 'android.widget.FrameLayout', nodes };
+}
+
+test('video card description → channel and title', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      "Ukraine's drone war spreads to Africa's Sahel | Reuters World News - 10 minutes, 28 seconds -  - Reuters, Verified - 73 thousand views - 1 day ago - play video",
+    ),
+    { authorHandle: 'Reuters', authorName: 'Reuters', text: "Ukraine's drone war spreads to Africa's Sahel | Reuters World News" },
+  );
+});
+
+test('titles that contain " - " keep it', () => {
+  assert.equal(
+    parseVideoCard('NBC Nightly News Full Episode - Nov. 29 - 17 minutes, 16 seconds -  - NBC News, Verified - 628 thousand views - 14 hours ago - play video')?.text,
+    'NBC Nightly News Full Episode - Nov. 29',
+  );
+});
+
+test('truncated descriptions still parse when the views segment is present', () => {
+  assert.equal(
+    parseVideoCard('Journalist discusses war - 9 minutes, 43 seconds -  - CNN, Verified - 53 thousand views - 21 hours ago')?.authorHandle,
+    'CNN',
+  );
+});
+
+test('labels that are not cards are ignored', () => {
+  for (const label of ['Go to channel', 'Reuters, 73 thousand views, 1 day ago', '17 minutes, 16 seconds', 'Navigate up', undefined]) {
+    assert.equal(parseVideoCard(label), null);
+  }
+});
+
+test('shorts: handle from "Go to channel", title just below, not the handle text', () => {
+  const posts = parseYouTube(
+    snapshot([
+      node(1951, { d: 'Go to channel @Foeko' }),
+      node(1960, { t: '@Foeko', d: '@Foeko' }),
+      node(1951, { d: 'Subscribe to @Foeko.' }),
+      node(2057, { d: 'The Most Wholesome Gaming Moment Ever!' }),
+      node(1189, { d: 'like this video along with 933 thousand other people' }),
+    ]),
+  );
+  assert.deepEqual(
+    posts.map((post) => [post.authorHandle, post.text, post.isSponsored]),
+    [['Foeko', 'The Most Wholesome Gaming Moment Ever!', false]],
+  );
+});
+
+test('feed ad card and pre-roll ad are marked sponsored', () => {
+  const posts = parseYouTube(
+    snapshot([
+      node(1739, { d: 'TikTok Lite - Faster TikTok\nAd\n4.3 stars\nFREE' }),
+      node(1822, { t: 'Sponsored', d: 'Sponsored' }),
+      node(1897, { t: 'Watch more, spend less data', d: 'Watch more, spend less data' }),
+      node(1599, { id: 'ad_progress_text', t: 'Sponsored', d: 'Sponsored My Ad Center' }),
+      node(1660, { d: '0 minutes 25 seconds of 0 minutes 33 seconds' }),
+      node(1740, { t: 'TikTok: Videos, Music & LIVE', d: 'TikTok: Videos, Music & LIVE' }),
+    ]),
+  );
+  assert.deepEqual(
+    posts.map((post) => [post.authorHandle, post.text, post.isSponsored]),
+    [
+      ['TikTok Lite - Faster TikTok', 'Watch more, spend less data', true],
+      ['TikTok: Videos, Music & LIVE', undefined, true],
+    ],
+  );
+});
+
+test('the watch page of a video the donor opened yields nothing', () => {
+  const posts = parseYouTube(
+    snapshot([
+      node(63, { id: 'watch_player', d: 'Video player' }),
+      node(1917, { t: 'Journalist discusses war, Trump, China, Putin', d: 'Journalist discusses war, Trump, China, Putin' }),
+      node(1996, { t: '@CNN', d: '@CNN' }),
+      node(1996, { t: '53 thousand views. 21 hours ago.', d: '53 thousand views. 21 hours ago.' }),
+      node(2060, { d: 'CNN 20.1M subscribers' }),
+    ]),
+  );
+  assert.deepEqual(posts, []);
+});

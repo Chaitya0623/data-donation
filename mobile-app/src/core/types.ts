@@ -1,5 +1,5 @@
 /** Platforms the feed observer reads. Keep in sync with the native package list. */
-export type DonationPlatform = 'instagram' | 'x';
+export type DonationPlatform = 'instagram' | 'x' | 'youtube';
 
 /** One on-screen element as written by FeedAccessibilityService. */
 export type SnapshotNode = {

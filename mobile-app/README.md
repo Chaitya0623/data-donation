@@ -1,6 +1,6 @@
 # Arbiter Data Donation: mobile app
 
-An Android app that records which **public** posts Instagram and X show a donor in the native apps,
+An Android app that records which **public** posts Instagram, X and YouTube show a donor in the native apps,
 so they can donate that feed to Arbiter, just as the browser extension does on desktop.
 
 ## How it works
@@ -31,6 +31,9 @@ Instagram / X app on screen
 | Nothing is read while collection is paused | `FeedAccessibilityService.onAccessibilityEvent` |
 | Text fields and passwords are never read | `FeedAccessibilityService.collect` |
 | Message, story, notification, settings, login and compose screens are skipped | `FeedAccessibilityService.isBlockedScreen`, `src/core/platforms.ts` |
+| Screens with a search box (the query, typed-ahead suggestions, results) are skipped whole | `FeedAccessibilityService.hasSearchBox`, `SEARCH_BOX_ID` |
+| The donor's own library (history, likes, saves, playlists, profile) is skipped whole | `showsPrivateLibrary`, `PRIVATE_LIBRARY_LABEL` |
+| A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
 | Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | `src/core/parse.ts`, `DonationProvider.processSnapshots` |
 | Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
 | Only named fields are sent: no dwell, seen counts, likes or follows | `src/core/payload.ts` (`toUploadItem`) |
@@ -62,6 +65,13 @@ npx tsc --noEmit
 npx expo lint
 npx expo-doctor
 ```
+
+## YouTube (tested on real screens, 2026-11-30)
+
+YouTube 21.47 was tested end to end on a test account: feed and related-video cards, Shorts, feed
+ad cards and pre-roll ads are recognised from their accessibility descriptions
+([src/core/youtube.ts](src/core/youtube.ts)). YouTube posts **stay on the phone** for now: Arbiter's
+upload contract does not list YouTube. Add it to `DONATED_PLATFORMS` once the backend accepts it.
 
 ## Tuning the parsers (the first real task)
 

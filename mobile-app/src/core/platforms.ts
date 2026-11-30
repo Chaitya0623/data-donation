@@ -30,12 +30,29 @@ export type PlatformHints = {
 const COMMON_CHROME =
   /^(like|liked|reply|replies|repost|reposts|share|save|saved|comment|comments|more|more options|follow|following|views?|bookmark|send|translate|show more|show this thread|\d[\d,.]*\s*[kmb]?)$/i;
 
+export const PLATFORM_LABEL: Record<DonationPlatform, string> = {
+  instagram: 'Instagram',
+  x: 'X',
+  youtube: 'YouTube',
+};
+
 export const PLATFORM_BY_PACKAGE: Record<string, DonationPlatform> = {
   'com.instagram.android': 'instagram',
   'com.twitter.android': 'x',
+  'com.google.android.youtube': 'youtube',
 };
 
 export const HINTS: Record<DonationPlatform, PlatformHints> = {
+  youtube: {
+    platform: 'youtube',
+    // Unused: YouTube has its own parser (src/core/youtube.ts) because its
+    // feed content is in content descriptions, not id-tagged text views.
+    authorIds: /^$/,
+    textIds: /^$/,
+    handle: /^.{1,100}$/,
+    sponsored: /^(sponsored|ad)$/i,
+    chrome: COMMON_CHROME,
+  },
   instagram: {
     platform: 'instagram',
     authorIds: /^(row_feed_photo_profile_name|clips_author_username|row_feed_profile_header_name)$/,
@@ -61,6 +78,12 @@ export const HINTS: Record<DonationPlatform, PlatformHints> = {
     },
   },
 };
+
+/** Labels of the donor's own library (history, likes, saves); mirrors the native list. */
+export const PRIVATE_LIBRARY_LABEL = /^(History|Watch history|Liked videos|Watch later|Your videos|Playlists|Saved|Bookmarks|Your activity|How you'll appear)$/;
+
+/** A visible search box: the screen shows the donor's query or its results. */
+export const SEARCH_BOX_ID = /^(search_query|search_edit_text|search_src_text|search_box)$/;
 
 /** Window classes the native layer also blocks; checked again here. */
 export const BLOCKED_SCREEN = /direct|message|inbox|chat|thread|stor(y|ies)|notification|settings|login|signup|password|compose|camera/i;

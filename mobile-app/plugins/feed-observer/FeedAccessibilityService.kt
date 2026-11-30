@@ -59,7 +59,7 @@ class FeedAccessibilityService : AccessibilityService() {
     try {
       val app = root.packageName?.toString() ?: return
       if (app !in PLATFORM_PACKAGES) return
-      if (isBlockedScreen(lastScreenClass)) {
+      if (isBlockedScreen(lastScreenClass) || hasSearchBox(root, app)) {
         SnapshotStore.countBlocked(this)
         return
       }
@@ -67,6 +67,10 @@ class FeedAccessibilityService : AccessibilityService() {
       val nodes = JSONArray()
       collect(root, nodes, 0)
       if (nodes.length() == 0) return
+      if (showsPrivateLibrary(nodes)) {
+        SnapshotStore.countBlocked(this)
+        return
+      }
 
       val signature = nodes.toString().hashCode()
       if (signature == lastSnapshotSignature) return
@@ -90,6 +94,11 @@ class FeedAccessibilityService : AccessibilityService() {
     if (out.length() >= MAX_NODES || depth > MAX_DEPTH) return
     if (!node.isVisibleToUser) return
     if (node.isEditable || node.isPassword) return
+    // The donor's own input can also sit in views that are not marked
+    // editable: YouTube shows a submitted query in a plain view
+    // (search_query) and lists typed-ahead suggestions (edit_suggestion).
+    // Skip those, and anything that is a text-entry widget by class.
+    if (isInputView(node)) return
 
     val text = node.text?.toString()?.trim().orEmpty()
     val description = node.contentDescription?.toString()?.trim().orEmpty()
@@ -112,6 +121,40 @@ class FeedAccessibilityService : AccessibilityService() {
         recycle(child)
       }
     }
+  }
+
+  /**
+   * A screen with a search box shows what the donor typed (the query, and
+   * typed-ahead suggestions in plain views) or results chosen by that query.
+   * Searching is the donor's own action, so the whole screen is skipped.
+   */
+  private fun hasSearchBox(root: AccessibilityNodeInfo, app: String): Boolean =
+    SEARCH_BOX_IDS.any { id ->
+      val matches = root.findAccessibilityNodeInfosByViewId("$app:id/$id")
+      val found = matches.any { it.isVisibleToUser }
+      matches.forEach { recycle(it) }
+      found
+    }
+
+  /**
+   * The donor's own library: watch history, likes, saves, playlists. Apps do
+   * not change window class for these, so they are recognised by their
+   * labels. What a donor watched or liked is their own action: never kept.
+   */
+  private fun showsPrivateLibrary(nodes: JSONArray): Boolean {
+    for (index in 0 until nodes.length()) {
+      val entry = nodes.getJSONObject(index)
+      val label = entry.optString("t").ifEmpty { entry.optString("d") }
+      if (label in PRIVATE_LIBRARY_LABELS) return true
+    }
+    return false
+  }
+
+  private fun isInputView(node: AccessibilityNodeInfo): Boolean {
+    val className = node.className?.toString().orEmpty()
+    if (INPUT_CLASSES.any { className.endsWith(it) }) return true
+    val id = node.viewIdResourceName?.substringAfter(":id/")?.lowercase() ?: return false
+    return INPUT_ID_TOKENS.any { id.contains(it) }
   }
 
   @Suppress("DEPRECATION")
@@ -139,6 +182,7 @@ class FeedAccessibilityService : AccessibilityService() {
     val PLATFORM_PACKAGES = setOf(
       "com.instagram.android",
       "com.twitter.android",
+      "com.google.android.youtube",
     )
 
     private val BLOCKED_SCREEN_TOKENS = listOf(
@@ -146,6 +190,14 @@ class FeedAccessibilityService : AccessibilityService() {
       "story", "stories", "notification", "settings",
       "login", "signup", "password", "compose", "camera",
     )
+
+    private val PRIVATE_LIBRARY_LABELS = setOf(
+      "History", "Watch history", "Liked videos", "Watch later", "Your videos",
+      "Playlists", "Saved", "Bookmarks", "Your activity", "How you'll appear",
+    )
+    private val SEARCH_BOX_IDS = listOf("search_query", "search_edit_text", "search_src_text", "search_box")
+    private val INPUT_CLASSES = listOf("EditText", "AutoCompleteTextView", "SearchView")
+    private val INPUT_ID_TOKENS = listOf("search_query", "search_edit", "search_src", "suggestion", "query")
 
     fun isBlockedScreen(screenClass: String): Boolean {
       val lower = screenClass.lowercase()

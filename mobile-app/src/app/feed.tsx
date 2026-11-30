@@ -2,16 +2,19 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DONATED_PLATFORMS } from '../core/consent';
+import { PLATFORM_LABEL } from '../core/platforms';
 import type { Sighting, SightingStatus } from '../core/types';
 import { useDonation } from '../state/DonationProvider';
 import { colors } from '../ui/kit';
 
-type Filter = 'all' | 'instagram' | 'x' | 'ads';
+type Filter = 'all' | 'instagram' | 'x' | 'youtube' | 'ads';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'instagram', label: 'Instagram' },
   { id: 'x', label: 'X' },
+  { id: 'youtube', label: 'YouTube' },
   { id: 'ads', label: 'Ads' },
 ];
 
@@ -68,16 +71,22 @@ export default function Feed() {
 }
 
 function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () => void }) {
-  const switchable = sighting.status === 'local' || sighting.status === 'excluded';
+  const switchable =
+    DONATED_PLATFORMS.includes(sighting.platform) &&
+    (sighting.status === 'local' || sighting.status === 'excluded');
+  // Real handles get an "@"; YouTube channel and advertiser names are not handles.
+  const isHandle = !sighting.isSponsored && /^[A-Za-z0-9._-]+$/.test(sighting.authorHandle);
   return (
     <View style={local.row}>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={local.meta}>
-          {sighting.platform === 'x' ? 'X' : 'Instagram'}
+          {PLATFORM_LABEL[sighting.platform]}
           {sighting.isSponsored ? ' · Ad' : ''} · {new Date(sighting.firstSeenAt).toLocaleString()}
         </Text>
         <Text style={local.author}>
-          {sighting.authorName ? `${sighting.authorName} ` : ''}@{sighting.authorHandle}
+          {sighting.authorName && sighting.authorName !== sighting.authorHandle ? `${sighting.authorName} ` : ''}
+          {isHandle ? '@' : ''}
+          {sighting.authorHandle}
         </Text>
         {sighting.text ? (
           <Text style={local.text} numberOfLines={4}>
@@ -85,7 +94,9 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
           </Text>
         ) : null}
         <Text style={local.status}>
-          {STATUS_LABEL[sighting.status]}
+          {sighting.platform === 'youtube' && sighting.status === 'local'
+            ? 'Stays on this phone (YouTube donations are not enabled yet)'
+            : STATUS_LABEL[sighting.status]}
           {sighting.rejectedReason ? ` (${sighting.rejectedReason})` : ''}
         </Text>
       </View>

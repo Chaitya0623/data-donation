@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feed_observer_label">Arbiter feed donation</string>
-    <string name="feed_observer_summary">Notes public posts shown in your Instagram and X feeds while collection is on.</string>
-    <string name="feed_observer_description">Arbiter reads the text of posts on screen in Instagram and X, only while you have collection switched on in the Arbiter app. It never reads messages, stories, notifications or anything you type. What it reads stays on this phone until you review it; only posts from public accounts can be donated.</string>
+    <string name="feed_observer_summary">Notes public posts shown in your Instagram, X and YouTube feeds while collection is on.</string>
+    <string name="feed_observer_description">Arbiter reads the text of posts on screen in Instagram, X and YouTube, only while you have collection switched on in the Arbiter app. It never reads messages, stories, notifications or anything you type. What it reads stays on this phone until you review it; only posts from public accounts can be donated.</string>
 </resources>

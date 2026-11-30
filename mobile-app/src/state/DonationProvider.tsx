@@ -23,8 +23,9 @@ import {
   type AuthorStatus,
   type SightingUploadItem,
 } from '../core/payload';
-import { BLOCKED_SCREEN, HINTS, PLATFORM_BY_PACKAGE } from '../core/platforms';
+import { BLOCKED_SCREEN, HINTS, PLATFORM_BY_PACKAGE, PRIVATE_LIBRARY_LABEL, SEARCH_BOX_ID } from '../core/platforms';
 import { mergeSightings } from '../core/sightings';
+import { parseYouTube } from '../core/youtube';
 import type { ParsedPost, Sighting, Snapshot } from '../core/types';
 import { feedObserver, type ObserverStatus } from '../native/feedObserver';
 import { deleteJson, donationKey, loadJson, saveJson } from './storage';
@@ -132,8 +133,17 @@ export function DonationProvider({ children }: { children: ReactNode }) {
           if (!snapshot) continue;
           const platform = PLATFORM_BY_PACKAGE[snapshot.app];
           if (!platform) continue;
-          const blocked = BLOCKED_SCREEN.test(snapshot.screen);
-          const parsed = blocked ? [] : parseSnapshot(snapshot, HINTS[platform], BLOCKED_SCREEN);
+          const blocked =
+            BLOCKED_SCREEN.test(snapshot.screen) ||
+            snapshot.nodes.some(
+              (node) =>
+                (!!node.id && SEARCH_BOX_ID.test(node.id)) || PRIVATE_LIBRARY_LABEL.test(node.t ?? node.d ?? ''),
+            );
+          const parsed = blocked
+            ? []
+            : platform === 'youtube'
+              ? parseYouTube(snapshot)
+              : parseSnapshot(snapshot, HINTS[platform], BLOCKED_SCREEN);
           posts.push(...parsed);
           debug.push({ snapshot: blocked ? { ...snapshot, nodes: [] } : snapshot, posts: parsed, blocked });
         }
@@ -315,7 +325,10 @@ export function DonationProvider({ children }: { children: ReactNode }) {
         if (settingsRef.current.consent?.noticeVersion !== NOTICE_VERSION) {
           throw new Error('Accept the donation notice first.');
         }
-        const candidates = sightingsRef.current.filter((sighting) => sighting.status === 'local');
+        // Only platforms Arbiter accepts; others (YouTube for now) stay on the phone.
+        const candidates = sightingsRef.current.filter(
+          (sighting) => sighting.status === 'local' && DONATED_PLATFORMS.includes(sighting.platform),
+        );
         if (connection.mode === 'demo') {
           return {
             sent: 0,

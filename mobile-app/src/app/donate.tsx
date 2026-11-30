@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 
-import { NOTICE_TEXT } from '../core/consent';
+import { DONATED_PLATFORMS, NOTICE_TEXT } from '../core/consent';
 import { messageOf, useDonation, type DonationSummary } from '../state/DonationProvider';
 import { Button, Card, Note, Screen, Section, Status, Title, styles } from '../ui/kit';
 
@@ -14,7 +14,9 @@ export default function Donate() {
   const [summary, setSummary] = useState<DonationSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const waiting = sightings.filter((sighting) => sighting.status === 'local').length;
+  const waiting = sightings.filter(
+    (sighting) => sighting.status === 'local' && DONATED_PLATFORMS.includes(sighting.platform),
+  ).length;
   const donated = sightings.filter((sighting) => sighting.status === 'uploaded').length;
 
   const run = async (kind: 'consent' | 'donate' | 'withdraw', task: () => Promise<void>) => {

@@ -18,7 +18,7 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Title body="Android asks you to allow this once. The app can then read the text of Instagram and X screens, and only while you have collection switched on.">
+      <Title body="Android asks you to allow this once. The app can then read the text of Instagram, X and YouTube screens, and only while you have collection switched on.">
         Allow feed reading
       </Title>
 
@@ -56,7 +56,7 @@ export default function Setup() {
 
       <Note>
         Android shows a strong warning for any app with this permission, because it can read the screen.
-        This app only receives events from Instagram and X, and its own code skips messages, stories,
+        This app only receives events from Instagram, X and YouTube, and its own code skips messages, stories,
         notifications, settings and every text field.
       </Note>
     </Screen>

@@ -8,4 +8,4 @@
     android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="300"
-    android:packageNames="com.instagram.android,com.twitter.android" />
+    android:packageNames="com.instagram.android,com.twitter.android,com.google.android.youtube" />
