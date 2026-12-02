@@ -59,7 +59,7 @@ class FeedAccessibilityService : AccessibilityService() {
     try {
       val app = root.packageName?.toString() ?: return
       if (app !in PLATFORM_PACKAGES) return
-      if (isBlockedScreen(lastScreenClass) || hasSearchBox(root, app)) {
+      if (isBlockedScreen(lastScreenClass) || hasSearchBox(root, app) || !onFeedTab(root, app)) {
         SnapshotStore.countBlocked(this)
         return
       }
@@ -137,6 +137,29 @@ class FeedAccessibilityService : AccessibilityService() {
     }
 
   /**
+   * Instagram opens Messages, Search and the donor's profile inside its main
+   * screen, so the screen class does not tell them apart. For apps listed in
+   * FEED_TABS, a screen is read only while one of the feed tabs (Home, Reels)
+   * is the selected tab. No visible tab bar (a post, comments, a full-screen
+   * viewer opened from elsewhere) also means no reading, and so does a sheet
+   * open over the feed.
+   */
+  private fun onFeedTab(root: AccessibilityNodeInfo, app: String): Boolean {
+    val tabs = FEED_TABS[app] ?: return true
+    // A sheet over the feed (comments, likes, post options) is not the feed.
+    val overlays = root.findAccessibilityNodeInfosByViewId("$app:id/background_dimmer")
+    val sheetOpen = overlays.any { it.isVisibleToUser }
+    overlays.forEach { recycle(it) }
+    if (sheetOpen) return false
+    return tabs.any { id ->
+      val matches = root.findAccessibilityNodeInfosByViewId("$app:id/$id")
+      val selected = matches.any { it.isVisibleToUser && it.isSelected }
+      matches.forEach { recycle(it) }
+      selected
+    }
+  }
+
+  /**
    * The donor's own library: watch history, likes, saves, playlists. Apps do
    * not change window class for these, so they are recognised by their
    * labels. What a donor watched or liked is their own action: never kept.
@@ -194,6 +217,10 @@ class FeedAccessibilityService : AccessibilityService() {
     private val PRIVATE_LIBRARY_LABELS = setOf(
       "History", "Watch history", "Liked videos", "Watch later", "Your videos",
       "Playlists", "Saved", "Bookmarks", "Your activity", "How you'll appear",
+    )
+    /** Apps whose feeds are tabs of one screen: the tab ids that are feeds. */
+    private val FEED_TABS = mapOf(
+      "com.instagram.android" to listOf("feed_tab", "clips_tab"),
     )
     private val SEARCH_BOX_IDS = listOf("search_query", "search_edit_text", "search_src_text", "search_box")
     private val INPUT_CLASSES = listOf("EditText", "AutoCompleteTextView", "SearchView")
