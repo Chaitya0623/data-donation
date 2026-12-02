@@ -19,7 +19,23 @@ export function mergeSightings(existing: Sighting[], fresh: ParsedPost[]): Sight
   for (const post of fresh) {
     const key = sightingKey(post);
     const prefix = findTruncatedMatch(byKey, post);
-    const current = byKey.get(key) ?? prefix;
+    const companion = byKey.has(key) || prefix ? undefined : findCompanion(byKey, post);
+    if (companion && !companion.text && post.text) {
+      // The caption of a post first read by its header alone: same post.
+      byKey.delete(companion.key);
+      byKey.set(key, {
+        ...companion,
+        key,
+        text: post.text,
+        authorName: companion.authorName ?? post.authorName,
+        isSponsored: companion.isSponsored || post.isSponsored,
+        firstSeenAt: Math.min(companion.firstSeenAt, post.seenAt),
+        lastSeenAt: Math.max(companion.lastSeenAt, post.seenAt),
+        timesSeen: companion.timesSeen + 1,
+      });
+      continue;
+    }
+    const current = byKey.get(key) ?? prefix ?? companion;
     if (current) {
       const updated: Sighting = {
         ...current,
@@ -47,6 +63,27 @@ export function mergeSightings(existing: Sighting[], fresh: ParsedPost[]): Sight
 
   const merged = [...byKey.values()].sort((a, b) => b.lastSeenAt - a.lastSeenAt);
   return merged.slice(0, MAX_SIGHTINGS);
+}
+
+/** How far apart a post's header and its caption can be read. */
+const COMPANION_WINDOW_MS = 5 * 60_000;
+
+/**
+ * Some apps show a post's author and its text a screen apart (Instagram's
+ * header and caption), so a snapshot can hold either half. A half without
+ * text joins a recent sighting of the same author; a caption fills in a
+ * recent text-less sighting. Only sightings still on the device are joined.
+ */
+function findCompanion(byKey: Map<string, Sighting>, post: ParsedPost): Sighting | undefined {
+  let best: Sighting | undefined;
+  for (const sighting of byKey.values()) {
+    if (sighting.status !== 'local' || sighting.platform !== post.platform) continue;
+    if (sighting.authorHandle.toLowerCase() !== post.authorHandle.toLowerCase()) continue;
+    if (Math.abs(sighting.lastSeenAt - post.seenAt) > COMPANION_WINDOW_MS) continue;
+    if (post.text ? sighting.text : false) continue; // two captions: two posts
+    if (!best || sighting.lastSeenAt > best.lastSeenAt) best = sighting;
+  }
+  return best;
 }
 
 /** The same post read while its caption was still collapsed ("… more"). */

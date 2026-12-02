@@ -27,10 +27,11 @@ Instagram / X app on screen
 
 | Rule | Where |
 | --- | --- |
-| Only Instagram and X deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
+| Only Instagram, X and YouTube deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
 | Nothing is read while collection is paused | `FeedAccessibilityService.onAccessibilityEvent` |
 | Text fields and passwords are never read | `FeedAccessibilityService.collect` |
 | Message, story, notification, settings, login and compose screens are skipped | `FeedAccessibilityService.isBlockedScreen`, `src/core/platforms.ts` |
+| Instagram is read only while the Home or Reels tab is selected and no sheet is open (Messages, Search, Profile, comments, share sheets open inside the same screen) | `FeedAccessibilityService.onFeedTab`, `src/core/instagram.ts` |
 | Screens with a search box (the query, typed-ahead suggestions, results) are skipped whole | `FeedAccessibilityService.hasSearchBox`, `SEARCH_BOX_ID` |
 | The donor's own library (history, likes, saves, playlists, profile) is skipped whole | `showsPrivateLibrary`, `PRIVATE_LIBRARY_LABEL` |
 | A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
@@ -73,10 +74,20 @@ ad cards and pre-roll ads are recognised from their accessibility descriptions
 ([src/core/youtube.ts](src/core/youtube.ts)). YouTube posts **stay on the phone** for now: Arbiter's
 upload contract does not list YouTube. Add it to `DONATED_PLATFORMS` once the backend accepts it.
 
-## Tuning the parsers (the first real task)
+## Instagram (tested on real screens, 2026-12-01)
 
-The per-app hints in [src/core/platforms.ts](src/core/platforms.ts) are **starting guesses**.
-Instagram and X don't document their view ids or descriptions, and they change between releases.
+Instagram was tested on a test account on the emulator: Home-feed posts (header, display name,
+caption, "Sponsored") and Reels (author, name, caption, not the sound line) are recognised in
+[src/core/instagram.ts](src/core/instagram.ts). A post's header and caption are often a screen
+apart; `mergeSightings` joins them. Messages, Search, Profile, the comments sheet and the share
+sheet were checked: nothing from them is saved. Not yet seen on a real screen: an ad (a new account
+gets none at first) and a carousel caption past its first slide.
+
+## Tuning the parsers
+
+The X hints in [src/core/platforms.ts](src/core/platforms.ts) are still **starting guesses**: X
+blocks logins from emulators, so it needs a real phone. View ids and descriptions change between
+app releases.
 The test fixtures are synthetic. To measure and fix:
 
 1. Use a **test account**. Turn collection on and scroll each app for a few minutes.
@@ -85,13 +96,14 @@ The test fixtures are synthetic. To measure and fix:
 3. Share raw screens to yourself, save them as fixtures in `test/`, fix the hints until the tests
    pass, and record recall: posts recognised ÷ posts actually on screen.
 4. Also check that DMs and stories in each app really are blocked. The blocked-screen check
-   matches window class names, and Instagram may show DMs inside its main activity.
+   matches window class names; apps that open DMs inside their main screen (Instagram) need a
+   rule like `FEED_TABS`.
 
 ## Layout
 
 ```
 src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
-src/core/           pure logic, no React Native: parse, platforms, sightings, payload, arbiter, consent
+src/core/           pure logic, no React Native: parse, youtube, instagram, platforms, sightings, payload, arbiter, consent
 src/state/          DonationProvider (app state, snapshot processing, donation) and storage
 src/native/         typed wrapper around the FeedObserver native module
 plugins/            config plugin + Kotlin sources copied into android/ at prebuild
