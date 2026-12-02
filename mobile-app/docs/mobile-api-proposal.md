@@ -77,15 +77,43 @@ Raw screen text, screenshots and anything not recognised as a feed post never le
       "authorName": "Reuters",
       "text": "Markets rally as inflation cools for a third month.",
       "isSponsored": false,
-      "seenAt": "2026-11-29T10:00:00.000Z"
+      "seenAt": "2026-11-29T10:00:00.000Z",
+      "kind": "video",
+      "postedAt": "2026-11-29T01:00:00.000Z",
+      "postedLabel": "9 hours ago",
+      "location": "Kyiv, Ukraine",
+      "audio": "Reuters · Original audio",
+      "collaborators": ["reutersworld"],
+      "verified": true,
+      "durationSec": 628,
+      "metrics": { "likes": 26683, "comments": 145, "reposts": 1041, "shares": 6102, "saves": 900, "views": 73000 }
     }
   ]
 }
 ```
 
+Every field after `seenAt` is optional and present only when the app showed it:
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `photo`, `video`, `carousel`, `reel`, `short`, `live` or `post` |
+| `postedAt` | Approximate posting time worked out on the phone from the age label, rounded down to the hour |
+| `postedLabel` | The age label as shown ("9 hours ago", "November 24"), so the server can redo the maths |
+| `location`, `audio`, `collaborators` | The post's tagged place, sound or song, and co-authors |
+| `verified` | The platform's verified badge on the author |
+| `durationSec` | Video length |
+| `metrics` | Public counts as last seen on the post: `likes`, `comments`, `reposts`, `shares`, `saves`, `views`, `watching` (live). Counts shown as "566K" are rounded by the app. |
+
 - At most 100 items; `batchId` is an idempotency key, as for presign.
 - `seenAt` is the minute the feed first showed the post, rounded down. Nothing else
-  viewer-specific is sent: no dwell, no seen count, no likes or follows.
+  viewer-specific is sent: no dwell, no seen count, no likes or follows. The phone also knows
+  when Instagram marked a post "Suggested" (from an account the donor does not follow), which is
+  useful for studying recommendations, but it is **kept on the phone**: on a feed of followed
+  accounts, "not suggested" would reveal whom the donor follows. If the team wants it, it needs
+  its own consent line.
+- The phone does not see photos or videos, only their labels, and long captions are cut at
+  "… more". Arbiter's collectors can fetch the full post and media by matching platform, author,
+  text and `postedAt`.
 - The server **checks the author again** and refuses any whose author it does not hold as public
   (`reason: "private" | "unknown_visibility"`), as the presign route does today.
 - `200`:

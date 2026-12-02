@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DONATED_PLATFORMS } from '../core/consent';
+import { formatCount } from '../core/metadata';
 import { PLATFORM_LABEL } from '../core/platforms';
 import type { Sighting, SightingStatus } from '../core/types';
 import { useDonation } from '../state/DonationProvider';
@@ -97,6 +98,7 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
             {sighting.text}
           </Text>
         ) : null}
+        {details(sighting) ? <Text style={local.details}>{details(sighting)}</Text> : null}
         <Text style={local.status}>
           {sighting.platform === 'youtube' && sighting.status === 'local'
             ? 'Stays on this phone (YouTube donations are not enabled yet)'
@@ -115,6 +117,43 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
       )}
     </View>
   );
+}
+
+const KIND_LABEL: Record<NonNullable<Sighting['kind']>, string> = {
+  photo: 'Photo',
+  video: 'Video',
+  carousel: 'Carousel',
+  reel: 'Reel',
+  short: 'Short',
+  live: 'Live',
+  post: 'Post',
+};
+
+/** "Reel · posted 9 hours ago · 911K likes · 1.4K comments · Suggested to you" */
+function details(sighting: Sighting): string {
+  const parts: string[] = [];
+  if (sighting.kind) parts.push(KIND_LABEL[sighting.kind]);
+  if (sighting.durationSec !== undefined) parts.push(formatDuration(sighting.durationSec));
+  if (sighting.postedLabel) parts.push(`posted ${sighting.postedLabel}`);
+  const metrics = sighting.metrics ?? {};
+  if (metrics.views !== undefined) parts.push(`${formatCount(metrics.views)} views`);
+  if (metrics.watching !== undefined) parts.push(`${formatCount(metrics.watching)} watching`);
+  if (metrics.likes !== undefined) parts.push(`${formatCount(metrics.likes)} likes`);
+  if (metrics.comments !== undefined) parts.push(`${formatCount(metrics.comments)} comments`);
+  if (metrics.shares !== undefined) parts.push(`${formatCount(metrics.shares)} shares`);
+  if (sighting.location) parts.push(`📍 ${sighting.location}`);
+  if (sighting.audio) parts.push(`♪ ${sighting.audio}`);
+  if (sighting.collaborators?.length) parts.push(`with ${sighting.collaborators.join(', ')}`);
+  if (sighting.verified) parts.push('Verified');
+  if (sighting.suggested) parts.push('Suggested to you');
+  return parts.join(' · ');
+}
+
+function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 const local = StyleSheet.create({
@@ -138,5 +177,6 @@ const local = StyleSheet.create({
   meta: { color: colors.primary, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
   author: { color: colors.text, fontSize: 15, fontWeight: '800' },
   text: { color: '#364152', fontSize: 14, lineHeight: 20 },
+  details: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   status: { color: colors.muted, fontSize: 12 },
 });

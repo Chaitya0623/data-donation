@@ -37,7 +37,7 @@ Instagram / X app on screen
 | A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
 | Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | `src/core/parse.ts`, `DonationProvider.processSnapshots` |
 | Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
-| Only named fields are sent: no dwell, seen counts, likes or follows | `src/core/payload.ts` (`toUploadItem`) |
+| Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested" stays on the phone (it reveals whom the donor follows) | `src/core/payload.ts` (`toUploadItem`) |
 | No cloud backup of app data | `app.json` (`android.allowBackup: false`) |
 | Key in secure storage, and scrubbed from errors | `src/state/storage.ts`, `src/core/arbiter.ts` (`scrub`) |
 

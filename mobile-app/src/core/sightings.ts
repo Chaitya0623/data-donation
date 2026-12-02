@@ -1,3 +1,4 @@
+import { mergeMetadata } from './metadata.ts';
 import type { ParsedPost, Sighting } from './types';
 
 export const MAX_SIGHTINGS = 5_000;
@@ -24,7 +25,7 @@ export function mergeSightings(existing: Sighting[], fresh: ParsedPost[]): Sight
       // The caption of a post first read by its header alone: same post.
       byKey.delete(companion.key);
       byKey.set(key, {
-        ...companion,
+        ...mergeMetadata(companion, post),
         key,
         text: post.text,
         authorName: companion.authorName ?? post.authorName,
@@ -38,7 +39,7 @@ export function mergeSightings(existing: Sighting[], fresh: ParsedPost[]): Sight
     const current = byKey.get(key) ?? prefix ?? companion;
     if (current) {
       const updated: Sighting = {
-        ...current,
+        ...mergeMetadata(current, post),
         lastSeenAt: Math.max(current.lastSeenAt, post.seenAt),
         firstSeenAt: Math.min(current.firstSeenAt, post.seenAt),
         timesSeen: current.timesSeen + 1,

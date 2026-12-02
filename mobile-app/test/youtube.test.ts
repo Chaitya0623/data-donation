@@ -136,3 +136,17 @@ test('the watch page of a video the donor opened yields nothing', () => {
   );
   assert.deepEqual(posts, []);
 });
+
+test('home feed card: collaboration of two named channels', () => {
+  assert.deepEqual(
+    parseVideoCard(
+      'This Will Cost Putin CRIMEA… And Right After the Entire WAR - 18 minutes, 20 seconds - Go to channel Battlefield Debrief 2 - Battlefield Debrief 2 and States Debrief - 293 thousand views - 3 days ago - play video',
+    ),
+    {
+      authorHandle: 'Battlefield Debrief 2',
+      authorName: 'Battlefield Debrief 2',
+      text: 'This Will Cost Putin CRIMEA… And Right After the Entire WAR',
+      collaborators: ['States Debrief'],
+    },
+  );
+});

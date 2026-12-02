@@ -1,4 +1,5 @@
-import type { ParsedPost, Snapshot, SnapshotNode } from './types';
+import { compactMetrics, parseCount, parseDuration, parsePostedAt, POSTED_AGO } from './metadata.ts';
+import type { ParsedPost, PostMetrics, Snapshot, SnapshotNode } from './types';
 
 /**
  * YouTube (com.google.android.youtube 21.x) parser, written against real
@@ -22,7 +23,10 @@ export function parseYouTube(snapshot: Snapshot): ParsedPost[] {
 
   for (const node of nodes) {
     const card = parseVideoCard(node.d);
-    if (card) posts.push({ platform: 'youtube', ...card, isSponsored: false, seenAt: at });
+    if (card) {
+      const meta = parseVideoMeta(node.d, at);
+      posts.push({ platform: 'youtube', ...card, isSponsored: false, seenAt: at, ...meta });
+    }
   }
 
   nodes.forEach((node, index) => {
@@ -36,12 +40,18 @@ export function parseYouTube(snapshot: Snapshot): ParsedPost[] {
           candidate.b[1] - node.b[1] < SHORTS_TITLE_GAP_PX &&
           isContent(candidate.d ?? candidate.t),
       );
+    // The like button of the Short on screen: "like this video along with 933 thousand other people".
+    const likes = parseCount(
+      nodes.map((other) => SHORTS_LIKES.exec(other.d ?? '')?.[1]).find((value) => value !== undefined),
+    );
     posts.push({
       platform: 'youtube',
       authorHandle: short[1],
       text: clean(title?.d ?? title?.t),
       isSponsored: false,
       seenAt: at,
+      kind: 'short',
+      ...(likes !== undefined ? { metrics: { likes } } : {}),
     });
   });
 
@@ -72,6 +82,7 @@ export function parseYouTube(snapshot: Snapshot): ParsedPost[] {
   return dedupe(posts);
 }
 
+const SHORTS_LIKES = /^like this video along with ([\d.,]+(?:\s*(?:thousand|million|billion|[KMB]))?) other (?:people|person)$/i;
 const VIEWS = /^(no|[\d.,]+\s*(thousand|million|billion|[KMB])?)\s+(views?|watching)$/i;
 const DURATION = /^(\d+ (hours?|minutes?|seconds?),?\s*)+$/i;
 const SHORTS_CHANNEL = /^Go to channel @([A-Za-z0-9._-]{3,30})$/;
@@ -90,7 +101,9 @@ function isContent(value: string | undefined): boolean {
 }
 
 /** Parses a video card description, or returns null if it is not one. */
-export function parseVideoCard(description: string | undefined): { authorHandle: string; authorName: string; text: string } | null {
+type VideoCard = { authorHandle: string; authorName: string; text: string; collaborators?: string[] };
+
+export function parseVideoCard(description: string | undefined): VideoCard | null {
   if (!description || !description.includes(' - ')) return null;
   const segments = description.split(' - ').map((segment) => segment.trim());
   const views = segments.findIndex((segment) => VIEWS.test(segment));
@@ -99,18 +112,52 @@ export function parseVideoCard(description: string | undefined): { authorHandle:
   // Home feed: "TITLE - DURATION - Go to channel NAME - NAME[, Verified] - VIEWS ...".
   // The name is repeated, which also handles names that contain " - "
   // ("Max Velocity - Severe Weather Center").
-  // Collaborations repeat it as "NAME and 2 more".
-  const goTo = / - Go to channel (.+?) - \1(?: and \d+ more)?(?:,\s*Verified)? - /.exec(description);
+  // Collaborations repeat it as "NAME and 2 more" or "NAME and OTHER CHANNEL".
+  const goTo = / - Go to channel (.+?) - \1(?: and (.+?))?(?:,\s*Verified)? - /.exec(description);
   if (goTo) {
     const title = trimTitle(description.slice(0, goTo.index).split(' - '));
-    return title ? { authorHandle: goTo[1].trim(), authorName: goTo[1].trim(), text: title } : null;
+    const name = goTo[1].replace(/\s+/g, ' ').trim();
+    const other = goTo[2]?.replace(/\s+/g, ' ').trim();
+    if (!title) return null;
+    const card: VideoCard = { authorHandle: name, authorName: name, text: title };
+    if (other && !/^\d+ more$/i.test(other)) card.collaborators = [other];
+    return card;
   }
 
   // Search and related lists: "TITLE - DURATION -  - NAME[, Verified] - VIEWS ...".
-  const channel = segments[views - 1].replace(/,\s*verified$/i, '').trim();
+  const channel = segments[views - 1].replace(/,\s*verified$/i, '').replace(/\s+/g, ' ').trim();
   if (!channel || /^go to channel/i.test(channel)) return null;
   const title = trimTitle(segments.slice(0, views - 1));
   return title ? { authorHandle: channel, authorName: channel, text: title } : null;
+}
+
+/**
+ * Metadata in a video card description: duration, verified badge, views (or
+ * people watching a live stream) and the post age.
+ *   "TITLE - 10 minutes, 28 seconds -  - Reuters, Verified - 73 thousand views - 1 day ago - play video"
+ */
+export function parseVideoMeta(
+  description: string | undefined,
+  seenAt: number,
+): Pick<ParsedPost, 'kind' | 'durationSec' | 'verified' | 'metrics' | 'postedLabel' | 'postedAt'> {
+  const segments = (description ?? '').split(' - ').map((segment) => segment.trim());
+  const viewsIndex = segments.findIndex((segment) => VIEWS.test(segment));
+  if (viewsIndex < 1) return {};
+  const views = VIEWS.exec(segments[viewsIndex]);
+  const live = /watching$/i.test(segments[viewsIndex]) || segments[viewsIndex + 1]?.toLowerCase() === 'live';
+  const count = parseCount(views?.[1]);
+  const metrics: PostMetrics = live ? { watching: count } : { views: count };
+  const posted = segments.slice(viewsIndex + 1).find((segment) => POSTED_AGO.test(segment));
+  const duration = segments.slice(0, viewsIndex).reverse().find((segment) => DURATION.test(segment));
+  const result: ReturnType<typeof parseVideoMeta> = {
+    kind: live ? 'live' : 'video',
+    verified: segments[viewsIndex - 1]?.toLowerCase().endsWith(', verified') || undefined,
+    durationSec: live ? undefined : parseDuration(duration),
+    metrics: compactMetrics(metrics),
+    postedLabel: posted,
+    postedAt: parsePostedAt(posted, seenAt),
+  };
+  return Object.fromEntries(Object.entries(result).filter(([, value]) => value !== undefined));
 }
 
 /** Drops the trailing duration / empty / "LIVE" segments; keeps " - " inside titles. */

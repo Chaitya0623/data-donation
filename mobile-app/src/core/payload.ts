@@ -1,4 +1,4 @@
-import type { DonationPlatform, Sighting } from './types';
+import type { DonationPlatform, PostKind, PostMetrics, Sighting } from './types';
 
 /**
  * The only shape a sighting has when it leaves the device. Built from named
@@ -15,6 +15,22 @@ export type SightingUploadItem = {
   isSponsored: boolean;
   /** When the feed showed it, rounded down to the minute. */
   seenAt: string;
+
+  // Public metadata of the post, when the app showed it.
+  kind?: PostKind;
+  /** Approximate posting time (from "9 hours ago"), rounded down to the hour. */
+  postedAt?: string;
+  /** The post age exactly as the app showed it, so Arbiter can redo the maths. */
+  postedLabel?: string;
+  location?: string;
+  audio?: string;
+  collaborators?: string[];
+  verified?: boolean;
+  durationSec?: number;
+  /** Public counts as last seen on the post. */
+  metrics?: PostMetrics;
+  // Never sent: `suggested` (it reveals whom the donor follows), timesSeen,
+  // lastSeenAt.
 };
 
 /** Author status as Arbiter reports it: null means unknown. */
@@ -45,6 +61,17 @@ export function toUploadItem(sighting: Sighting): SightingUploadItem {
   };
   if (sighting.authorName) item.authorName = sighting.authorName;
   if (sighting.text) item.text = sighting.text.slice(0, MAX_TEXT_CHARS);
+  if (sighting.kind) item.kind = sighting.kind;
+  if (sighting.postedAt !== undefined) {
+    item.postedAt = new Date(Math.floor(sighting.postedAt / 3_600_000) * 3_600_000).toISOString();
+  }
+  if (sighting.postedLabel) item.postedLabel = sighting.postedLabel;
+  if (sighting.location) item.location = sighting.location.slice(0, 200);
+  if (sighting.audio) item.audio = sighting.audio.slice(0, 300);
+  if (sighting.collaborators?.length) item.collaborators = sighting.collaborators.slice(0, 10);
+  if (sighting.verified) item.verified = true;
+  if (sighting.durationSec !== undefined) item.durationSec = sighting.durationSec;
+  if (sighting.metrics && Object.keys(sighting.metrics).length) item.metrics = { ...sighting.metrics };
   return item;
 }
 

@@ -22,6 +22,20 @@ export type Snapshot = {
   nodes: SnapshotNode[];
 };
 
+export type PostKind = 'photo' | 'video' | 'carousel' | 'reel' | 'short' | 'live' | 'post';
+
+/** Public counts the app shows on the post (not the donor's own actions). */
+export type PostMetrics = {
+  likes?: number;
+  comments?: number;
+  reposts?: number;
+  shares?: number;
+  saves?: number;
+  views?: number;
+  /** Live streams: people watching now. */
+  watching?: number;
+};
+
 /** A post recognised in one snapshot. */
 export type ParsedPost = {
   platform: DonationPlatform;
@@ -30,6 +44,29 @@ export type ParsedPost = {
   text?: string;
   isSponsored: boolean;
   seenAt: number;
+
+  // Metadata, when the app shows it.
+  kind?: PostKind;
+  /** Approximate posting time, worked out from postedLabel and seenAt. */
+  postedAt?: number;
+  /** The post age as shown: "9 hours ago", "November 24". */
+  postedLabel?: string;
+  /**
+   * Shown by the algorithm from an account the donor does not follow
+   * ("Suggested Reel by ..."). Local only: sending it would reveal whom the
+   * donor follows.
+   */
+  suggested?: boolean;
+  /** Place tagged on the post. */
+  location?: string;
+  /** Sound or song on a reel or video. */
+  audio?: string;
+  /** Co-authors of a collaboration post (handles or channel names). */
+  collaborators?: string[];
+  /** The platform's verified badge on the author. */
+  verified?: boolean;
+  durationSec?: number;
+  metrics?: PostMetrics;
 };
 
 export type SightingStatus =
