@@ -109,6 +109,8 @@ class FeedAccessibilityService : AccessibilityService() {
       if (text.isNotEmpty()) entry.put("t", text.take(MAX_TEXT))
       if (description.isNotEmpty()) entry.put("d", description.take(MAX_TEXT))
       node.viewIdResourceName?.substringAfter(":id/")?.let { entry.put("id", it) }
+      // Which tab is selected tells which feed this is (Home, Reels, Shorts).
+      if (node.isSelected) entry.put("s", 1)
       entry.put("b", JSONArray(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)))
       out.put(entry)
     }

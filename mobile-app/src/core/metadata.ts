@@ -91,6 +91,7 @@ export function compactMetrics(metrics: PostMetrics): PostMetrics | undefined {
 
 /** The metadata fields of a post, for merging and copying. */
 const META_KEYS = [
+  'surface',
   'kind',
   'postedAt',
   'postedLabel',

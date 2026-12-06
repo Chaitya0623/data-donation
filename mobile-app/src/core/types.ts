@@ -11,6 +11,8 @@ export type SnapshotNode = {
   id?: string;
   /** Bounds in screen pixels: left, top, right, bottom. */
   b: [number, number, number, number];
+  /** 1 when the view is selected (e.g. the current tab). */
+  s?: 1;
 };
 
 /** One raw screen read. Never leaves the device. */
@@ -21,6 +23,9 @@ export type Snapshot = {
   screen: string;
   nodes: SnapshotNode[];
 };
+
+/** Where in the app the feed showed a post. */
+export type FeedSurface = 'home' | 'reels' | 'shorts' | 'subscriptions' | 'up_next';
 
 export type PostKind = 'photo' | 'video' | 'carousel' | 'reel' | 'short' | 'live' | 'post';
 
@@ -46,6 +51,8 @@ export type ParsedPost = {
   seenAt: number;
 
   // Metadata, when the app shows it.
+  /** Which feed showed it: Home, Reels, Shorts, Subscriptions, or the "Up next" list under a video. */
+  surface?: FeedSurface;
   kind?: PostKind;
   /** Approximate posting time, worked out from postedLabel and seenAt. */
   postedAt?: number;

@@ -1,0 +1,38 @@
+/// <reference types="node" />
+// Tab bars as Instagram and YouTube exposed them on 2026-12-06.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { toUploadItem } from '../src/core/payload.ts';
+import { mergeSightings } from '../src/core/sightings.ts';
+import { detectSurface } from '../src/core/surface.ts';
+import type { Snapshot, SnapshotNode } from '../src/core/types.ts';
+
+const tab = (fields: Omit<SnapshotNode, 'b'>): SnapshotNode => ({ ...fields, b: [0, 2211, 270, 2337] });
+const snapshot = (app: string, nodes: SnapshotNode[]): Snapshot => ({ v: 1, app, at: 0, screen: 'Main', nodes });
+
+test('instagram: Home and Reels tabs', () => {
+  const ig = 'com.instagram.android';
+  assert.equal(detectSurface(snapshot(ig, [tab({ id: 'feed_tab', d: 'Home', s: 1 }), tab({ id: 'clips_tab', d: 'Reels' })])), 'home');
+  assert.equal(detectSurface(snapshot(ig, [tab({ id: 'feed_tab', d: 'Home' }), tab({ id: 'clips_tab', d: 'Reels', s: 1 })])), 'reels');
+  assert.equal(detectSurface(snapshot(ig, [tab({ id: 'feed_tab', d: 'Home' })])), undefined);
+});
+
+test('youtube: selected tab, and Up next under a player', () => {
+  const yt = 'com.google.android.youtube';
+  assert.equal(detectSurface(snapshot(yt, [tab({ d: 'Home', s: 1 }), tab({ d: 'Shorts' })])), 'home');
+  assert.equal(detectSurface(snapshot(yt, [tab({ d: 'Home' }), tab({ d: 'Shorts', s: 1 })])), 'shorts');
+  assert.equal(detectSurface(snapshot(yt, [tab({ d: 'Subscriptions', s: 1 })])), 'subscriptions');
+  assert.equal(
+    detectSurface(snapshot(yt, [{ id: 'watch_player', d: 'Video player', b: [0, 63, 1080, 670] }, tab({ d: 'Home', s: 1 })])),
+    'up_next',
+  );
+});
+
+test('upload: surface is sent, except Subscriptions', () => {
+  const base = { platform: 'instagram' as const, authorHandle: 'nasa', text: 'Moon', isSponsored: false, seenAt: 0 };
+  const [reels] = mergeSightings([], [{ ...base, surface: 'reels' }]);
+  assert.equal(toUploadItem(reels).surface, 'reels');
+  const [subs] = mergeSightings([], [{ ...base, surface: 'subscriptions' }]);
+  assert.equal('surface' in toUploadItem(subs), false);
+});

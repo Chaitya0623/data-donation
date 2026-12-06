@@ -26,6 +26,7 @@ import {
 import { BLOCKED_SCREEN, HINTS, PLATFORM_BY_PACKAGE, PRIVATE_LIBRARY_LABEL, SEARCH_BOX_ID } from '../core/platforms';
 import { mergeSightings } from '../core/sightings';
 import { parseInstagram } from '../core/instagram';
+import { detectSurface } from '../core/surface';
 import { parseYouTube } from '../core/youtube';
 import type { ParsedPost, Sighting, Snapshot } from '../core/types';
 import { feedObserver, type ObserverStatus } from '../native/feedObserver';
@@ -147,6 +148,8 @@ export function DonationProvider({ children }: { children: ReactNode }) {
               : platform === 'instagram'
                 ? parseInstagram(snapshot)
                 : parseSnapshot(snapshot, HINTS[platform], BLOCKED_SCREEN);
+          const surface = detectSurface(snapshot);
+          if (surface) for (const post of parsed) post.surface ??= surface;
           posts.push(...parsed);
           debug.push({ snapshot: blocked ? { ...snapshot, nodes: [] } : snapshot, posts: parsed, blocked });
         }

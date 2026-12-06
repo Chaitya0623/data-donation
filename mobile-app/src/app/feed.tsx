@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DONATED_PLATFORMS } from '../core/consent';
 import { formatCount } from '../core/metadata';
+import { SURFACE_LABEL } from '../core/surface';
 import { PLATFORM_LABEL } from '../core/platforms';
 import type { Sighting, SightingStatus } from '../core/types';
 import { useDonation } from '../state/DonationProvider';
@@ -132,6 +133,7 @@ const KIND_LABEL: Record<NonNullable<Sighting['kind']>, string> = {
 /** "Reel · posted 9 hours ago · 911K likes · 1.4K comments · Suggested to you" */
 function details(sighting: Sighting): string {
   const parts: string[] = [];
+  if (sighting.surface) parts.push(`In ${SURFACE_LABEL[sighting.surface]}`);
   if (sighting.kind) parts.push(KIND_LABEL[sighting.kind]);
   if (sighting.durationSec !== undefined) parts.push(formatDuration(sighting.durationSec));
   if (sighting.postedLabel) parts.push(`posted ${sighting.postedLabel}`);

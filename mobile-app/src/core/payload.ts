@@ -1,4 +1,4 @@
-import type { DonationPlatform, PostKind, PostMetrics, Sighting } from './types';
+import type { DonationPlatform, FeedSurface, PostKind, PostMetrics, Sighting } from './types';
 
 /**
  * The only shape a sighting has when it leaves the device. Built from named
@@ -17,6 +17,8 @@ export type SightingUploadItem = {
   seenAt: string;
 
   // Public metadata of the post, when the app showed it.
+  /** Which feed showed it. "subscriptions" is never sent (it lists whom the donor follows). */
+  surface?: Exclude<FeedSurface, 'subscriptions'>;
   kind?: PostKind;
   /** Approximate posting time (from "9 hours ago"), rounded down to the hour. */
   postedAt?: string;
@@ -29,8 +31,8 @@ export type SightingUploadItem = {
   durationSec?: number;
   /** Public counts as last seen on the post. */
   metrics?: PostMetrics;
-  // Never sent: `suggested` (it reveals whom the donor follows), timesSeen,
-  // lastSeenAt.
+  // Never sent: `suggested` and the Subscriptions surface (both reveal whom
+  // the donor follows), timesSeen, lastSeenAt.
 };
 
 /** Author status as Arbiter reports it: null means unknown. */
@@ -61,6 +63,7 @@ export function toUploadItem(sighting: Sighting): SightingUploadItem {
   };
   if (sighting.authorName) item.authorName = sighting.authorName;
   if (sighting.text) item.text = sighting.text.slice(0, MAX_TEXT_CHARS);
+  if (sighting.surface && sighting.surface !== 'subscriptions') item.surface = sighting.surface;
   if (sighting.kind) item.kind = sighting.kind;
   if (sighting.postedAt !== undefined) {
     item.postedAt = new Date(Math.floor(sighting.postedAt / 3_600_000) * 3_600_000).toISOString();
