@@ -78,6 +78,7 @@ Raw screen text, screenshots and anything not recognised as a feed post never le
       "text": "Markets rally as inflation cools for a third month.",
       "isSponsored": false,
       "seenAt": "2026-11-29T10:00:00.000Z",
+      "surface": "home",
       "kind": "video",
       "postedAt": "2026-11-29T01:00:00.000Z",
       "postedLabel": "9 hours ago",
@@ -96,6 +97,7 @@ Every field after `seenAt` is optional and present only when the app showed it:
 
 | Field | Meaning |
 | --- | --- |
+| `surface` | Which feed showed it: `home`, `reels`, `shorts` or `up_next` (the list under a video). The phone also knows `subscriptions` but never sends it: it is a list of channels the donor follows. |
 | `kind` | `photo`, `video`, `carousel`, `reel`, `short`, `live` or `post` |
 | `postedAt` | Approximate posting time worked out on the phone from the age label, rounded down to the hour |
 | `postedLabel` | The age label as shown ("9 hours ago", "November 24"), so the server can redo the maths |
