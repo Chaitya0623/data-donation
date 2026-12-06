@@ -131,6 +131,7 @@ export default function Home() {
           value={`${sightings.length} post${sightings.length === 1 ? '' : 's'} noted`}
           detail={`${waiting} waiting to donate · ${uploaded} donated${localOnly ? ` · ${localOnly} YouTube (kept on this phone)` : ''}`}
         />
+        <Button label="See what your feed showed you" onPress={() => router.push('/report')} />
         <Button label="Review your feed" kind="secondary" onPress={() => router.push('/feed')} />
       </Card>
 

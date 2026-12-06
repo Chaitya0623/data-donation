@@ -22,6 +22,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ title: 'Arbiter Data Donation' }} />
           <Stack.Screen name="setup" options={{ title: 'Turn on feed reading' }} />
           <Stack.Screen name="feed" options={{ title: 'Your feed' }} />
+          <Stack.Screen name="report" options={{ title: 'What your feed showed you' }} />
           <Stack.Screen name="donate" options={{ title: 'Donate' }} />
           <Stack.Screen name="connect" options={{ title: 'Connect to Arbiter' }} />
           <Stack.Screen name="developer" options={{ title: 'Developer' }} />

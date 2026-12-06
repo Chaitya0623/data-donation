@@ -74,6 +74,16 @@ ad cards and pre-roll ads are recognised from their accessibility descriptions
 ([src/core/youtube.ts](src/core/youtube.ts)). YouTube posts **stay on the phone** for now: Arbiter's
 upload contract does not list YouTube. Add it to `DONATED_PLATFORMS` once the backend accepts it.
 
+## Feed report
+
+**See what your feed showed you** ([src/app/report.tsx](src/app/report.tsx), logic in
+[src/core/report.ts](src/core/report.ts)) summarises the posts on the phone for today, 7 days or all
+time: posts and accounts, the share of the Instagram Home feed from accounts the donor does not
+follow ("Suggested"), ads and who paid for them, the accounts shown most, which app and part of the
+app, post types, the most viewed and most liked posts, and how fresh posts were. It is computed on
+the phone and never sent; **Share this summary** hands a plain-text version to Android's share sheet
+only when the donor taps it.
+
 ## Instagram (tested on real screens, 2026-12-01)
 
 Instagram was tested on a test account on the emulator: Home-feed posts (header, display name,
