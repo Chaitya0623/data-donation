@@ -20,6 +20,10 @@ export function detectSurface(snapshot: Snapshot): FeedSurface | undefined {
   }
   if (snapshot.app === 'com.google.android.youtube') {
     if (nodes.some((node) => node.id === 'watch_player')) return 'up_next';
+    // From 21.47 Home has its own top tabs (id tabs_bar_text_tab_view):
+    // Home, Subs, Music, Live, Podcasts. "Subs" is the Subscriptions feed.
+    const chip = nodes.find((node) => node.s && node.id === 'tabs_bar_text_tab_view');
+    if (chip && /^subs(criptions)?$/i.test(chip.d ?? '')) return 'subscriptions';
     const tab = nodes.find((node) => node.s && !node.id && YOUTUBE_TABS[node.d ?? '']);
     return tab ? YOUTUBE_TABS[tab.d ?? ''] : undefined;
   }

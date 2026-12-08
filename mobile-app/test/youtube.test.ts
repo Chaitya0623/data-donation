@@ -150,3 +150,46 @@ test('home feed card: collaboration of two named channels', () => {
     },
   );
 });
+
+// Captured on a real phone (OnePlus, YouTube 21.47.483) on 2026-12-08: en
+// dashes between some segments, and a lowercase "verified".
+test('21.47 on a phone: en-dash cards with a lowercase verified badge', () => {
+  const [card, ...rest] = parseYouTube(
+    snapshot([
+      node(800, {
+        d: 'BRILLIANT QUEEN SACRIFICE AT WORLD CHESS CHAMPIONSHIP! – 21 minutes, 55 seconds – Go to channel GothamChess – GothamChess, verified - 862 thousand views - 5 hours ago – play video',
+      }),
+      node(900, { d: 'Go to channel GothamChess' }),
+      node(920, { d: '@GothamChess' }),
+      node(1200, {
+        d: 'The Difference Between Ascendant and Immortal Players – 13 minutes, 32 seconds – Go to channel bonkar – bonkar - 9.3 thousand views - 5 hours ago – play video',
+      }),
+    ]),
+  );
+  assert.equal(card.authorHandle, 'GothamChess');
+  assert.equal(card.text, 'BRILLIANT QUEEN SACRIFICE AT WORLD CHESS CHAMPIONSHIP!');
+  assert.equal(card.verified, true);
+  assert.equal(card.durationSec, 21 * 60 + 55);
+  assert.deepEqual(card.metrics, { views: 862_000 });
+  assert.equal(card.postedLabel, '5 hours ago');
+  assert.equal(rest.length, 1);
+  assert.equal(rest[0].authorHandle, 'bonkar');
+  assert.equal(rest[0].verified, undefined);
+});
+
+test('21.47 on a phone: "Sponsored –" feed ad with the advertiser below', () => {
+  const posts = parseYouTube(
+    snapshot([
+      node(300, {
+        d: "Sponsored – Find what's for you on TikTok.\nJoin your friends and discover videos you love, only on TikTok\nTikTok – Visit site - Link opens in new window",
+      }),
+      node(700, { t: 'TikTok', d: 'TikTok' }),
+      node(740, { t: 'Sponsored', d: 'Sponsored' }),
+      node(780, { d: 'More options' }),
+    ]),
+  );
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].authorHandle, 'TikTok');
+  assert.equal(posts[0].text, "Find what's for you on TikTok.");
+  assert.equal(posts[0].isSponsored, true);
+});

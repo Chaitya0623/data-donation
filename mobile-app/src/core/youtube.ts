@@ -8,8 +8,14 @@ import type { ParsedPost, PostMetrics, Snapshot, SnapshotNode } from './types';
  *
  *  - Video card (home, search, related, subscriptions), one description:
  *      "TITLE - 10 minutes, 28 seconds -  - Reuters, Verified - 73 thousand views - 1 day ago - play video"
+ *    From 21.47 (seen 2026-12-08) some separators are en dashes and the badge
+ *    is lowercase: "TITLE – 21 minutes, 55 seconds – Go to channel NAME –
+ *    NAME, verified - 862 thousand views - 5 hours ago – play video".
+ *    Descriptions are normalised to " - " first (normalise).
  *  - Shorts: "Go to channel @handle", with the title just below it.
  *  - Feed ad card: "ADVERTISER\nAd\n4.3 stars\nFREE", headline below.
+ *  - Feed ad card from 21.47: description "Sponsored – HEADLINE\n…", then the
+ *    advertiser ("TikTok") and "Sponsored" as text views.
  *  - Pre-roll ad: text "Sponsored" (id ad_progress_text), advertiser after it.
  *
  * The watch page of a video the donor opened (title + "@handle" text views) is
@@ -69,6 +75,17 @@ export function parseYouTube(snapshot: Snapshot): ParsedPost[] {
     posts.push({ platform: 'youtube', authorHandle: ad[1].trim(), text: clean(headline?.t), isSponsored: true, seenAt: at });
   });
 
+  nodes.forEach((node, index) => {
+    const ad = SPONSORED_CARD.exec(node.d ?? '');
+    if (!ad) return;
+    const advertiser = nodes
+      .slice(index + 1, index + 4)
+      .find((candidate) => !!candidate.t && candidate.t === candidate.d && isContent(candidate.t));
+    if (!advertiser?.t) return;
+    const headline = ad[1].split(/ [–-] /)[0];
+    posts.push({ platform: 'youtube', authorHandle: advertiser.t, text: clean(headline), isSponsored: true, seenAt: at });
+  });
+
   const preRoll = nodes.findIndex((node) => node.id === 'ad_progress_text' && /^sponsored$/i.test(node.t ?? ''));
   if (preRoll >= 0) {
     const advertiser = nodes
@@ -87,6 +104,7 @@ const VIEWS = /^(no|[\d.,]+\s*(thousand|million|billion|[KMB])?)\s+(views?|watch
 const DURATION = /^(\d+ (hours?|minutes?|seconds?),?\s*)+$/i;
 const SHORTS_CHANNEL = /^Go to channel @([A-Za-z0-9._-]{3,30})$/;
 const FEED_AD = /^([^\n]{2,80})\nAd\n/;
+const SPONSORED_CARD = /^Sponsored [–-] ([^\n]{2,200})/;
 const SHORTS_TITLE_GAP_PX = 250;
 const AD_HEADLINE_GAP_PX = 250;
 const MIN_HEADLINE = 12;
@@ -103,7 +121,8 @@ function isContent(value: string | undefined): boolean {
 /** Parses a video card description, or returns null if it is not one. */
 type VideoCard = { authorHandle: string; authorName: string; text: string; collaborators?: string[] };
 
-export function parseVideoCard(description: string | undefined): VideoCard | null {
+export function parseVideoCard(raw: string | undefined): VideoCard | null {
+  const description = normalise(raw);
   if (!description || !description.includes(' - ')) return null;
   const segments = description.split(' - ').map((segment) => segment.trim());
   const views = segments.findIndex((segment) => VIEWS.test(segment));
@@ -113,7 +132,7 @@ export function parseVideoCard(description: string | undefined): VideoCard | nul
   // The name is repeated, which also handles names that contain " - "
   // ("Max Velocity - Severe Weather Center").
   // Collaborations repeat it as "NAME and 2 more" or "NAME and OTHER CHANNEL".
-  const goTo = / - Go to channel (.+?) - \1(?: and (.+?))?(?:,\s*Verified)? - /.exec(description);
+  const goTo = / - Go to channel (.+?) - \1(?: and (.+?))?(?:,\s*verified)? - /i.exec(description);
   if (goTo) {
     const title = trimTitle(description.slice(0, goTo.index).split(' - '));
     const name = goTo[1].replace(/\s+/g, ' ').trim();
@@ -140,7 +159,7 @@ export function parseVideoMeta(
   description: string | undefined,
   seenAt: number,
 ): Pick<ParsedPost, 'kind' | 'durationSec' | 'verified' | 'metrics' | 'postedLabel' | 'postedAt'> {
-  const segments = (description ?? '').split(' - ').map((segment) => segment.trim());
+  const segments = normalise(description).split(' - ').map((segment) => segment.trim());
   const viewsIndex = segments.findIndex((segment) => VIEWS.test(segment));
   if (viewsIndex < 1) return {};
   const views = VIEWS.exec(segments[viewsIndex]);
@@ -172,6 +191,11 @@ function trimTitle(parts: string[]): string {
     titleParts.pop();
   }
   return titleParts.join(' - ').trim();
+}
+
+/** YouTube 21.47 mixes en dashes into the separators: make them all " - ". */
+function normalise(description: string | undefined): string {
+  return (description ?? '').replace(/ – /g, ' - ');
 }
 
 function clean(value: string | undefined): string | undefined {

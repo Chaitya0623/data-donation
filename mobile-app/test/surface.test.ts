@@ -59,3 +59,10 @@ test('upload: Following is never sent', () => {
   const [forYou] = mergeSightings([], [{ ...base, surface: 'for_you' }]);
   assert.equal(toUploadItem(forYou).surface, 'for_you');
 });
+
+test('youtube 21.47: the "Subs" top tab on Home is Subscriptions', () => {
+  const yt = 'com.google.android.youtube';
+  const chip = (d: string, s?: 1): SnapshotNode => ({ id: 'tabs_bar_text_tab_view', d, ...(s ? { s } : {}), b: [0, 200, 200, 260] });
+  assert.equal(detectSurface(snapshot(yt, [chip('Home'), chip('Subs', 1), tab({ d: 'Home', s: 1 })])), 'subscriptions');
+  assert.equal(detectSurface(snapshot(yt, [chip('Home', 1), chip('Subs'), tab({ d: 'Home', s: 1 })])), 'home');
+});
