@@ -30,6 +30,10 @@ export type PlatformHints = {
 const COMMON_CHROME =
   /^(like|liked|reply|replies|repost|reposts|share|save|saved|comment|comments|more|more options|follow|following|views?|bookmark|send|translate|show more|show this thread|\d[\d,.]*\s*[kmb]?)$/i;
 
+/** X's buttons and labels that sit inside a post but are not its text (seen on a phone, 2026-12-08). */
+const X_CHROME =
+  /^(like|liked|reply|replies|repost|reposts|share|save|saved|comment|comments|more|more options|follow|following|views?|bookmark|send|translate|show more|show this thread|\d[\d,.]*\s*[kmb]?|explain this post with grok|post options|show original|translated from .+|parody account|from x\.com|impressions|quote|gif|video|image|unmute|play)$/i;
+
 export const PLATFORM_LABEL: Record<DonationPlatform, string> = {
   instagram: 'Instagram',
   x: 'X',
@@ -85,7 +89,7 @@ export const HINTS = {
     textIds: /^(tweet_content_text|tweet_text)$/,
     handle: /^[A-Za-z0-9_]{1,15}$/,
     sponsored: /^(ad|promoted)$/i,
-    chrome: COMMON_CHROME,
+    chrome: X_CHROME,
     rowHandle: (label) => {
       // A tweet row's description reads roughly
       // "Name @handle Verified · 2h <text> 12 replies 30 reposts ...".

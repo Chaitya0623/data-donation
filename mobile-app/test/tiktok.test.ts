@@ -49,3 +49,9 @@ test('tiktok: two authors on screen (a grid) give nothing', () => {
   y = 1400;
   assert.deepEqual(parseTikTok(snapshot([row({ t: '@one_person' }), row({ t: '@another.person' })])), []);
 });
+
+test('tiktok: a "Follow NAME" button is not the caption (seen on a phone)', () => {
+  y = 1400;
+  const [post] = parseTikTok(snapshot([row({ t: '@someone_new' }), row({ d: 'Follow someone_new' }), row({ d: 'Like video. 225 likes' })]));
+  assert.equal(post.text, undefined);
+});

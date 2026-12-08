@@ -53,3 +53,17 @@ test('linkedin: a post with context, and a promoted post', () => {
   assert.equal(ad.authorHandle, 'Acme Cloud');
   assert.equal(ad.isSponsored, true);
 });
+
+test('linkedin: the previous post\'s counts are not the next author (seen on a phone)', () => {
+  y = 200;
+  const posts = parseLinkedIn(
+    snapshot([
+      row({ t: '579 reactions' }),
+      row({ t: 'Climate Org' }),
+      row({ t: 'Promoted' }),
+      row({ t: 'You can use our resources to help promote understanding.' }),
+    ]),
+  );
+  assert.equal(posts[0].authorHandle, 'Climate Org');
+  assert.equal(posts[0].isSponsored, true);
+});

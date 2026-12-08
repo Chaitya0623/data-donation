@@ -97,7 +97,8 @@ function pickText(nodes: SnapshotNode[], handle: string): string | undefined {
         !soundOf(value) &&
         !ageOf(value) &&
         !/\d\s?[KMB]?\s+(likes?|comments?|shares?|views?)\b/i.test(value) &&
-        !/profile$/i.test(value),
+        !/profile$/i.test(value) &&
+        !/^(follow|following|message)\b/i.test(value),
     )
     .sort((a, b) => b.length - a.length)[0];
   return text?.replace(/\s*(?:…|\.\.\.)\s*more$/i, '').trim() || undefined;

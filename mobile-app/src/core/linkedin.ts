@@ -79,6 +79,8 @@ function authorIn(header: SnapshotNode[]): string | undefined {
   for (const node of header) {
     const value = label(node);
     if (!value || CONTEXT.test(value) || DEGREE.test(value) || PROMOTED.test(value) || CHROME.test(value)) continue;
+    // The previous post's counts ("579 reactions", "12 comments") sit above some headers.
+    if (/^[\d.,]+\s?[KMB]?\s+\w+$/i.test(value) || / and [\d,]+ others?$/i.test(value)) continue;
     // "Jane Doe, Premium • 2nd" or "Jane Doe • 2nd"
     const name = value.split(/\s*[•,]\s*/)[0].replace(/^view\s+/i, '').replace(/[’']s profile$/i, '').trim();
     if (name.length >= 2 && name.length <= 80) return name;

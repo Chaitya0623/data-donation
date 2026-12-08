@@ -92,8 +92,8 @@ function pickText(block: SnapshotNode[], handle: string, hints: PlatformHints): 
         .sort((a, b) => b.length - a.length);
   const text = candidates[0];
   if (!text) return undefined;
-  // Instagram captions start with the author's username.
-  const stripped = text.startsWith(`${handle} `) ? text.slice(handle.length + 1) : text;
+  // Instagram captions start with the author's username; X truncates with "… Show more".
+  const stripped = (text.startsWith(`${handle} `) ? text.slice(handle.length + 1) : text).replace(/\s*…\s*show more$/i, '');
   return stripped.trim() || undefined;
 }
 

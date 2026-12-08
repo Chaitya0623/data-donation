@@ -118,3 +118,16 @@ test('invalid handles are dropped', () => {
   );
   assert.deepEqual(posts, []);
 });
+
+test('x: Grok, post-options and translation labels are not the post text (seen on a phone)', () => {
+  const nodes = [
+    { t: 'Jane', b: [40, 100, 300, 140] },
+    { t: '@jane_doe', b: [320, 100, 500, 140] },
+    { t: '· 2h', b: [520, 100, 600, 140] },
+    { d: 'Explain this post with Grok', b: [900, 100, 960, 140] },
+    { t: 'Translated from Turkish', b: [40, 150, 600, 190] },
+    { t: 'The bridge reopened this morning after repairs… Show more', b: [40, 200, 1000, 240] },
+  ] as SnapshotNode[];
+  const [post] = parseSnapshot({ v: 1, app: 'com.twitter.android', at: 0, screen: 'MainActivity', nodes }, HINTS.x, BLOCKED_SCREEN);
+  assert.equal(post.text, 'The bridge reopened this morning after repairs');
+});
