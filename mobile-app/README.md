@@ -26,6 +26,9 @@ Instagram / X app on screen
 
 ## Privacy rules (where they live)
 
+See also [docs/field-notes.md](docs/field-notes.md): guardrails in plain terms, battery and heat,
+and findings from the real-phone tests.
+
 | Rule | Where |
 | --- | --- |
 | Only Instagram, X, YouTube, Facebook, TikTok and LinkedIn deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
