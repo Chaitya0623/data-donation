@@ -36,3 +36,26 @@ test('upload: surface is sent, except Subscriptions', () => {
   const [subs] = mergeSightings([], [{ ...base, surface: 'subscriptions' }]);
   assert.equal('surface' in toUploadItem(subs), false);
 });
+
+test('labelled tabs: X, Facebook, TikTok, LinkedIn', () => {
+  assert.equal(detectSurface(snapshot('com.twitter.android', [tab({ d: 'For you', s: 1 }), tab({ d: 'Following' })])), 'for_you');
+  assert.equal(detectSurface(snapshot('com.twitter.android', [tab({ d: 'For you' }), tab({ d: 'Following', s: 1 })])), 'following');
+  assert.equal(detectSurface(snapshot('com.facebook.katana', [tab({ d: 'Home, tab 1 of 6', s: 1 })])), 'home');
+  assert.equal(detectSurface(snapshot('com.facebook.katana', [tab({ d: 'Reels, tab 2 of 6', s: 1 })])), 'reels');
+  // TikTok: the top tab wins over the bottom Home tab.
+  assert.equal(
+    detectSurface(snapshot('com.zhiliaoapp.musically', [tab({ d: 'Home', s: 1 }), tab({ d: 'Following', s: 1 })])),
+    'following',
+  );
+  assert.equal(detectSurface(snapshot('com.ss.android.ugc.trill', [tab({ d: 'For You', s: 1 })])), 'for_you');
+  assert.equal(detectSurface(snapshot('com.linkedin.android', [tab({ d: 'Video', s: 1 })])), 'video');
+  assert.equal(detectSurface(snapshot('com.linkedin.android', [tab({ d: 'Home' })])), undefined);
+});
+
+test('upload: Following is never sent', () => {
+  const base = { platform: 'x' as const, authorHandle: 'nasa', text: 'Moon', isSponsored: false, seenAt: 0 };
+  const [following] = mergeSightings([], [{ ...base, surface: 'following' }]);
+  assert.equal('surface' in toUploadItem(following), false);
+  const [forYou] = mergeSightings([], [{ ...base, surface: 'for_you' }]);
+  assert.equal(toUploadItem(forYou).surface, 'for_you');
+});

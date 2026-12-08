@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { formatCount } from '../core/metadata';
-import { PLATFORM_LABEL } from '../core/platforms';
+import { NAME_ONLY_PLATFORMS, PLATFORM_LABEL } from '../core/platforms';
 import {
   buildReport,
   displayAccount,
@@ -158,7 +158,7 @@ function Ranking({ accounts }: { accounts: RankedAccount[] }) {
           <Text style={local.rank}>{index + 1}</Text>
           <View style={styles.flex}>
             <Text style={local.rankName} numberOfLines={1}>
-              {account.name && account.platform !== 'youtube' ? `${account.name} ` : ''}
+              {account.name && !NAME_ONLY_PLATFORMS.has(account.platform) ? `${account.name} ` : ''}
               {displayAccount(account)}
             </Text>
             <Text style={local.rankMeta}>{PLATFORM_LABEL[account.platform]}</Text>

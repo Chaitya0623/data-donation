@@ -5,18 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DONATED_PLATFORMS } from '../core/consent';
 import { formatCount } from '../core/metadata';
 import { SURFACE_LABEL } from '../core/surface';
-import { PLATFORM_LABEL } from '../core/platforms';
-import type { Sighting, SightingStatus } from '../core/types';
+import { NAME_ONLY_PLATFORMS, PLATFORM_LABEL } from '../core/platforms';
+import type { DonationPlatform, Sighting, SightingStatus } from '../core/types';
 import { useDonation } from '../state/DonationProvider';
 import { colors } from '../ui/kit';
 
-type Filter = 'all' | 'instagram' | 'x' | 'youtube' | 'ads';
+type Filter = 'all' | DonationPlatform | 'ads';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'x', label: 'X' },
-  { id: 'youtube', label: 'YouTube' },
+  ...(Object.keys(PLATFORM_LABEL) as DonationPlatform[]).map((id) => ({ id, label: PLATFORM_LABEL[id] })),
   { id: 'ads', label: 'Ads' },
 ];
 
@@ -76,11 +74,11 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
   const switchable =
     DONATED_PLATFORMS.includes(sighting.platform) &&
     (sighting.status === 'local' || sighting.status === 'excluded');
-  // Real handles get an "@"; YouTube channel and advertiser names are not handles.
+  // Real handles get an "@"; channel, page, people's and advertiser names are not handles.
   // On YouTube only Shorts give handles; video cards give a channel name (authorName set).
   const isHandle =
     !sighting.isSponsored &&
-    !(sighting.platform === 'youtube' && sighting.authorName) &&
+    !(NAME_ONLY_PLATFORMS.has(sighting.platform) && sighting.authorName) &&
     /^[A-Za-z0-9._-]+$/.test(sighting.authorHandle);
   return (
     <View style={local.row}>
@@ -101,8 +99,8 @@ function SightingRow({ sighting, onToggle }: { sighting: Sighting; onToggle: () 
         ) : null}
         {details(sighting) ? <Text style={local.details}>{details(sighting)}</Text> : null}
         <Text style={local.status}>
-          {sighting.platform === 'youtube' && sighting.status === 'local'
-            ? 'Stays on this phone (YouTube donations are not enabled yet)'
+          {!DONATED_PLATFORMS.includes(sighting.platform) && sighting.status === 'local'
+            ? `Stays on this phone (${PLATFORM_LABEL[sighting.platform]} donations are not enabled yet)`
             : STATUS_LABEL[sighting.status]}
           {sighting.rejectedReason ? ` (${sighting.rejectedReason})` : ''}
         </Text>

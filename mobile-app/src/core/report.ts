@@ -1,3 +1,4 @@
+import { NAME_ONLY_PLATFORMS } from './platforms.ts';
 import type { DonationPlatform, FeedSurface, PostKind, Sighting } from './types';
 
 /**
@@ -121,8 +122,8 @@ export function recommendedShare(report: FeedReport): number | undefined {
 }
 
 export function displayAccount(account: Pick<RankedAccount, 'platform' | 'handle' | 'name'>): string {
-  // Instagram and X handles get an "@"; YouTube gives channel names.
-  return account.platform === 'youtube' ? account.name ?? account.handle : `@${account.handle}`;
+  // Instagram, X and TikTok handles get an "@"; YouTube, Facebook and LinkedIn give names.
+  return NAME_ONLY_PLATFORMS.has(account.platform) ? account.name ?? account.handle : `@${account.handle}`;
 }
 
 function rankAccounts(sightings: Sighting[]): RankedAccount[] {

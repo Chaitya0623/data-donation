@@ -58,6 +58,25 @@ const MONTHS = [
 export const POSTED_AGO =
   /(\d+\s+(?:second|minute|hour|day|week|month|year)s?\s+ago|just now|yesterday|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?)$/i;
 
+/** A compact post age as X, Facebook, TikTok and LinkedIn print it: "13h", "2d", "3mo", "5 mins". */
+export const SHORT_AGO = /^(\d+)\s?(s|m|min|mins|h|hr|hrs|d|w|mo|y|yr|yrs)$/;
+
+const SHORT_UNIT: Record<string, string> = {
+  s: 'second',
+  m: 'minute',
+  min: 'minute',
+  mins: 'minute',
+  h: 'hour',
+  hr: 'hour',
+  hrs: 'hour',
+  d: 'day',
+  w: 'week',
+  mo: 'month',
+  y: 'year',
+  yr: 'year',
+  yrs: 'year',
+};
+
 /**
  * Turns a post age into an approximate time, relative to when the feed showed
  * it. Returns undefined for anything it does not recognise.
@@ -69,9 +88,13 @@ export function parsePostedAt(label: string | undefined, seenAt: number): number
   if (text === 'yesterday') return seenAt - UNIT_MS.day;
   const relative = /^(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/.exec(text);
   if (relative) return seenAt - Number(relative[1]) * UNIT_MS[relative[2]];
+  // Compact ages: "13h", "2d", "5m" (minutes), "3mo", "1y", "2 hrs", "5 mins".
+  const compact = SHORT_AGO.exec(text);
+  if (compact) return seenAt - Number(compact[1]) * UNIT_MS[SHORT_UNIT[compact[2]]];
   const date = /^([a-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?$/.exec(text);
   if (date) {
-    const month = MONTHS.indexOf(date[1]);
+    // Full names ("november") and short ones ("nov", "sept").
+    const month = date[1].length >= 3 ? MONTHS.findIndex((name) => name.startsWith(date[1])) : -1;
     if (month < 0) return undefined;
     const seen = new Date(seenAt);
     let year = date[3] ? Number(date[3]) : seen.getUTCFullYear();

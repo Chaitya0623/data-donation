@@ -28,7 +28,10 @@ import { mergeSightings } from '../core/sightings';
 import { parseInstagram } from '../core/instagram';
 import { detectSurface } from '../core/surface';
 import { parseYouTube } from '../core/youtube';
-import type { ParsedPost, Sighting, Snapshot } from '../core/types';
+import { parseFacebook } from '../core/facebook';
+import { parseLinkedIn } from '../core/linkedin';
+import { parseTikTok } from '../core/tiktok';
+import type { DonationPlatform, ParsedPost, Sighting, Snapshot } from '../core/types';
 import { feedObserver, type ObserverStatus } from '../native/feedObserver';
 import { deleteJson, donationKey, loadJson, saveJson } from './storage';
 
@@ -141,13 +144,7 @@ export function DonationProvider({ children }: { children: ReactNode }) {
               (node) =>
                 (!!node.id && SEARCH_BOX_ID.test(node.id)) || PRIVATE_LIBRARY_LABEL.test(node.t ?? node.d ?? ''),
             );
-          const parsed = blocked
-            ? []
-            : platform === 'youtube'
-              ? parseYouTube(snapshot)
-              : platform === 'instagram'
-                ? parseInstagram(snapshot)
-                : parseSnapshot(snapshot, HINTS[platform], BLOCKED_SCREEN);
+          const parsed = blocked ? [] : parseFor(platform, snapshot);
           const surface = detectSurface(snapshot);
           if (surface) for (const post of parsed) post.surface ??= surface;
           posts.push(...parsed);
@@ -445,4 +442,22 @@ export function messageOf(cause: unknown, fallback: string): string {
   if (cause instanceof ArbiterError) return cause.message;
   if (cause instanceof Error && cause.message) return cause.message;
   return fallback;
+}
+
+/** Each platform's parser. X still uses the generic one (src/core/parse.ts). */
+function parseFor(platform: DonationPlatform, snapshot: Snapshot): ParsedPost[] {
+  switch (platform) {
+    case 'youtube':
+      return parseYouTube(snapshot);
+    case 'instagram':
+      return parseInstagram(snapshot);
+    case 'facebook':
+      return parseFacebook(snapshot);
+    case 'tiktok':
+      return parseTikTok(snapshot);
+    case 'linkedin':
+      return parseLinkedIn(snapshot);
+    case 'x':
+      return parseSnapshot(snapshot, HINTS.x, BLOCKED_SCREEN);
+  }
 }

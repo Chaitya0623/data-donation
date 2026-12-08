@@ -205,3 +205,13 @@ test('reel: "Translate with AI" is not the caption', () => {
   );
   assert.equal(post.text, 'Holiday food drive this Saturday…');
 });
+
+test('parsePostedAt: compact ages and short month names', () => {
+  const seen = Date.UTC(2026, 11, 8, 12);
+  assert.equal(parsePostedAt('13h', seen), seen - 13 * 3_600_000);
+  assert.equal(parsePostedAt('5m', seen), seen - 5 * 60_000);
+  assert.equal(parsePostedAt('3mo', seen), seen - 3 * 30 * 86_400_000);
+  assert.equal(parsePostedAt('2 hrs', seen), seen - 2 * 3_600_000);
+  assert.equal(parsePostedAt('Dec 3', seen), Date.UTC(2026, 11, 3));
+  assert.equal(parsePostedAt('Sept 30', seen), Date.UTC(2026, 8, 30));
+});

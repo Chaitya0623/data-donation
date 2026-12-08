@@ -34,15 +34,32 @@ export const PLATFORM_LABEL: Record<DonationPlatform, string> = {
   instagram: 'Instagram',
   x: 'X',
   youtube: 'YouTube',
+  facebook: 'Facebook',
+  tiktok: 'TikTok',
+  linkedin: 'LinkedIn',
 };
 
+/** Keep in sync with PLATFORM_PACKAGES in FeedAccessibilityService.kt. */
 export const PLATFORM_BY_PACKAGE: Record<string, DonationPlatform> = {
   'com.instagram.android': 'instagram',
   'com.twitter.android': 'x',
   'com.google.android.youtube': 'youtube',
+  'com.facebook.katana': 'facebook',
+  // TikTok ships under two package names (global, and parts of Asia).
+  'com.zhiliaoapp.musically': 'tiktok',
+  'com.ss.android.ugc.trill': 'tiktok',
+  'com.linkedin.android': 'linkedin',
 };
 
-export const HINTS: Record<DonationPlatform, PlatformHints> = {
+/**
+ * Platforms whose apps show the author's name, not a handle: YouTube channel
+ * cards, Facebook and LinkedIn. Their `authorHandle` holds that name, so it
+ * is shown without an "@".
+ */
+export const NAME_ONLY_PLATFORMS: ReadonlySet<DonationPlatform> = new Set(['youtube', 'facebook', 'linkedin']);
+
+/** Hints for the generic parser (src/core/parse.ts). Platforms with their own parser are not listed. */
+export const HINTS = {
   youtube: {
     platform: 'youtube',
     // Unused: YouTube has its own parser (src/core/youtube.ts) because its
@@ -77,7 +94,7 @@ export const HINTS: Record<DonationPlatform, PlatformHints> = {
       return match ? match[1] : null;
     },
   },
-};
+} satisfies Partial<Record<DonationPlatform, PlatformHints>>;
 
 /** Labels of the donor's own library (history, likes, saves); mirrors the native list. */
 export const PRIVATE_LIBRARY_LABEL = /^(History|Watch history|Liked videos|Watch later|Your videos|Playlists|Saved|Bookmarks|Your activity|How you'll appear)$/;

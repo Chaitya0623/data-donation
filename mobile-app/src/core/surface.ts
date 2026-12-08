@@ -8,6 +8,8 @@ import type { FeedSurface, Snapshot } from './types';
  *  - Instagram: tab ids feed_tab (Home) and clips_tab (Reels).
  *  - YouTube: tabs labelled "Home", "Shorts", "Subscriptions". Cards under a
  *    video player (id watch_player) are its "Up next" list, whatever the tab.
+ *  - X, Facebook, TikTok, LinkedIn: the selected tab's label (LABELLED_TABS).
+ *    Untested on real snapshots for Facebook, TikTok and LinkedIn.
  */
 export function detectSurface(snapshot: Snapshot): FeedSurface | undefined {
   const nodes = snapshot.nodes;
@@ -21,8 +23,39 @@ export function detectSurface(snapshot: Snapshot): FeedSurface | undefined {
     const tab = nodes.find((node) => node.s && !node.id && YOUTUBE_TABS[node.d ?? '']);
     return tab ? YOUTUBE_TABS[tab.d ?? ''] : undefined;
   }
+  const tabs = LABELLED_TABS[snapshot.app];
+  if (tabs) {
+    // Tabs read "Home", "Home, tab 1 of 6" or "For You, selected". Checked in
+    // order: TikTok's top tabs (For You, Following) before its bottom Home tab.
+    const selected = nodes.filter((node) => node.s).map((node) => (node.d ?? node.t ?? '').trim());
+    for (const [pattern, surface] of tabs) {
+      if (selected.some((value) => pattern.test(value))) return surface;
+    }
+  }
   return undefined;
 }
+
+/** First match wins. Kept in step with FEED_TAB_LABELS in FeedAccessibilityService.kt. */
+const LABELLED_TABS: Record<string, [RegExp, FeedSurface][]> = {
+  'com.twitter.android': [
+    [/^for you\b/i, 'for_you'],
+    [/^following\b/i, 'following'],
+  ],
+  'com.facebook.katana': [
+    [/^reels\b/i, 'reels'],
+    [/^(video|watch)\b/i, 'video'],
+    [/^home\b/i, 'home'],
+  ],
+  'com.zhiliaoapp.musically': [
+    [/^for you\b/i, 'for_you'],
+    [/^following\b/i, 'following'],
+  ],
+  'com.linkedin.android': [
+    [/^video\b/i, 'video'],
+    [/^home\b/i, 'home'],
+  ],
+};
+LABELLED_TABS['com.ss.android.ugc.trill'] = LABELLED_TABS['com.zhiliaoapp.musically'];
 
 const YOUTUBE_TABS: Record<string, FeedSurface> = {
   Home: 'home',
@@ -36,4 +69,7 @@ export const SURFACE_LABEL: Record<FeedSurface, string> = {
   shorts: 'Shorts',
   subscriptions: 'Subscriptions',
   up_next: 'Up next',
+  for_you: 'For you',
+  following: 'Following',
+  video: 'Video',
 };

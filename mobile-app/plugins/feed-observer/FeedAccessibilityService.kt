@@ -67,7 +67,7 @@ class FeedAccessibilityService : AccessibilityService() {
       val nodes = JSONArray()
       collect(root, nodes, 0)
       if (nodes.length() == 0) return
-      if (showsPrivateLibrary(nodes)) {
+      if (showsPrivateLibrary(nodes) || !onLabelledFeedTab(nodes, app)) {
         SnapshotStore.countBlocked(this)
         return
       }
@@ -110,7 +110,7 @@ class FeedAccessibilityService : AccessibilityService() {
       if (description.isNotEmpty()) entry.put("d", description.take(MAX_TEXT))
       node.viewIdResourceName?.substringAfter(":id/")?.let { entry.put("id", it) }
       // Which tab is selected tells which feed this is (Home, Reels, Shorts).
-      if (node.isSelected) entry.put("s", 1)
+      if (isSelectedNode(node, description)) entry.put("s", 1)
       entry.put("b", JSONArray(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)))
       out.put(entry)
     }
@@ -162,6 +162,35 @@ class FeedAccessibilityService : AccessibilityService() {
   }
 
   /**
+   * Facebook, TikTok and LinkedIn keep notifications, inboxes, friends lists
+   * and profiles as tabs of the same screen, and their tab views have no
+   * stable ids. For apps in FEED_TAB_LABELS a screen is read only while a tab
+   * whose label names a feed is selected. No selected feed tab (the tab bar
+   * hidden, a post or comments opened full screen) means no reading.
+   */
+  private fun onLabelledFeedTab(nodes: JSONArray, app: String): Boolean {
+    val feedTab = FEED_TAB_LABELS[app] ?: return true
+    for (index in 0 until nodes.length()) {
+      val entry = nodes.getJSONObject(index)
+      if (entry.optInt("s") != 1) continue
+      val label = entry.optString("d").ifEmpty { entry.optString("t") }
+      if (feedTab.containsMatchIn(label)) return true
+    }
+    return false
+  }
+
+  /**
+   * Selected, as the view reports it or as its state description says
+   * ("Selected", Android 11+). Some apps instead end the description with
+   * ", selected".
+   */
+  private fun isSelectedNode(node: AccessibilityNodeInfo, description: String): Boolean {
+    if (node.isSelected) return true
+    val state = if (android.os.Build.VERSION.SDK_INT >= 30) node.stateDescription?.toString().orEmpty() else ""
+    return listOf(state, description).any { SELECTED_STATE.containsMatchIn(it) && !NOT_SELECTED_STATE.containsMatchIn(it) }
+  }
+
+  /**
    * The donor's own library: watch history, likes, saves, playlists. Apps do
    * not change window class for these, so they are recognised by their
    * labels. What a donor watched or liked is their own action: never kept.
@@ -208,6 +237,10 @@ class FeedAccessibilityService : AccessibilityService() {
       "com.instagram.android",
       "com.twitter.android",
       "com.google.android.youtube",
+      "com.facebook.katana",
+      "com.zhiliaoapp.musically",
+      "com.ss.android.ugc.trill",
+      "com.linkedin.android",
     )
 
     private val BLOCKED_SCREEN_TOKENS = listOf(
@@ -224,6 +257,21 @@ class FeedAccessibilityService : AccessibilityService() {
     private val FEED_TABS = mapOf(
       "com.instagram.android" to listOf("feed_tab", "clips_tab"),
     )
+    /**
+     * Apps whose feed tabs are known only by label: the selected tab must
+     * match. TikTok's bottom Home tab holds For You and Following; Inbox,
+     * Friends and Profile are other tabs. Kept in step with LABELLED_TABS in
+     * src/core/surface.ts. Untested on real screens: if a tab bar does not
+     * report its selected tab, that app gives nothing (it fails closed).
+     */
+    private val FEED_TAB_LABELS = mapOf(
+      "com.facebook.katana" to Regex("^(Home|Video|Reels|Watch)\\b", RegexOption.IGNORE_CASE),
+      "com.zhiliaoapp.musically" to Regex("^(Home|For You|Following)\\b", RegexOption.IGNORE_CASE),
+      "com.ss.android.ugc.trill" to Regex("^(Home|For You|Following)\\b", RegexOption.IGNORE_CASE),
+      "com.linkedin.android" to Regex("^(Home|Video)\\b", RegexOption.IGNORE_CASE),
+    )
+    private val SELECTED_STATE = Regex("(^|[,\\s])selected\\b", RegexOption.IGNORE_CASE)
+    private val NOT_SELECTED_STATE = Regex("(not|un)\\s*selected", RegexOption.IGNORE_CASE)
     private val SEARCH_BOX_IDS = listOf("search_query", "search_edit_text", "search_src_text", "search_box")
     private val INPUT_CLASSES = listOf("EditText", "AutoCompleteTextView", "SearchView")
     private val INPUT_ID_TOKENS = listOf("search_query", "search_edit", "search_src", "suggestion", "query")

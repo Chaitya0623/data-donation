@@ -1,7 +1,8 @@
 # Arbiter Data Donation: mobile app
 
 An Android app that records which **public** posts Instagram, X and YouTube show a donor in the native apps,
-so they can donate that feed to Arbiter, just as the browser extension does on desktop.
+so they can donate that feed to Arbiter, just as the browser extension does on desktop. Facebook,
+TikTok and LinkedIn are also read, as first drafts: they stay on the phone (see below).
 
 ## How it works
 
@@ -27,17 +28,19 @@ Instagram / X app on screen
 
 | Rule | Where |
 | --- | --- |
-| Only Instagram, X and YouTube deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
+| Only Instagram, X, YouTube, Facebook, TikTok and LinkedIn deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
 | Nothing is read while collection is paused | `FeedAccessibilityService.onAccessibilityEvent` |
 | Text fields and passwords are never read | `FeedAccessibilityService.collect` |
 | Message, story, notification, settings, login and compose screens are skipped | `FeedAccessibilityService.isBlockedScreen`, `src/core/platforms.ts` |
 | Instagram is read only while the Home or Reels tab is selected and no sheet is open (Messages, Search, Profile, comments, share sheets open inside the same screen) | `FeedAccessibilityService.onFeedTab`, `src/core/instagram.ts` |
+| Facebook, TikTok and LinkedIn are read only while a feed tab (Home, Video, Reels, For You, Following) is selected, so notifications, inboxes, friends lists and profiles are not; if the app does not report its selected tab, nothing is read | `FeedAccessibilityService.onLabelledFeedTab` (`FEED_TAB_LABELS`) |
+| Only Instagram and X are sent; YouTube, Facebook, TikTok and LinkedIn stay on the phone | `DONATED_PLATFORMS` in `src/core/consent.ts` |
 | Screens with a search box (the query, typed-ahead suggestions, results) are skipped whole | `FeedAccessibilityService.hasSearchBox`, `SEARCH_BOX_ID` |
 | The donor's own library (history, likes, saves, playlists, profile) is skipped whole | `showsPrivateLibrary`, `PRIVATE_LIBRARY_LABEL` |
 | A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
 | Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | `src/core/parse.ts`, `DonationProvider.processSnapshots` |
 | Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
-| Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested" stays on the phone (it reveals whom the donor follows) | `src/core/payload.ts` (`toUploadItem`) |
+| Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested", and the Subscriptions and Following feeds, stay on the phone (they reveal whom the donor follows). LinkedIn's connection degree and "X likes this" lines are never kept | `src/core/payload.ts` (`toUploadItem`) |
 | No cloud backup of app data | `app.json` (`android.allowBackup: false`) |
 | Key in secure storage, and scrubbed from errors | `src/state/storage.ts`, `src/core/arbiter.ts` (`scrub`) |
 
@@ -93,6 +96,19 @@ apart; `mergeSightings` joins them. Messages, Search, Profile, the comments shee
 sheet were checked: nothing from them is saved. Not yet seen on a real screen: an ad (a new account
 gets none at first) and a carousel caption past its first slide.
 
+## Facebook, TikTok and LinkedIn (first drafts, 2026-12-08)
+
+[src/core/facebook.ts](src/core/facebook.ts), [src/core/tiktok.ts](src/core/tiktok.ts) and
+[src/core/linkedin.ts](src/core/linkedin.ts) were written from the labels these apps give screen
+readers, **not from captured screens**, and their tests are synthetic. Nothing from them is sent
+to Arbiter. Before enabling donations for any of them:
+
+1. Capture a few minutes of each feed on a real phone and check the feed-tab rule lets the feed
+   through and keeps notifications, inboxes and profiles out.
+2. Replace the synthetic fixtures with real ones and fix the parsers until they pass.
+3. Add the platform to `DONATED_PLATFORMS` and the donor notice, and confirm Arbiter accepts it
+   (the browser extension already sends Facebook; TikTok is "coming soon" there).
+
 ## Tuning the parsers
 
 The X hints in [src/core/platforms.ts](src/core/platforms.ts) are still **starting guesses**: X
@@ -113,7 +129,7 @@ The test fixtures are synthetic. To measure and fix:
 
 ```
 src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
-src/core/           pure logic, no React Native: parse, youtube, instagram, platforms, sightings, payload, arbiter, consent
+src/core/           pure logic, no React Native: parse, youtube, instagram, facebook, tiktok, linkedin, platforms, sightings, payload, arbiter, consent
 src/state/          DonationProvider (app state, snapshot processing, donation) and storage
 src/native/         typed wrapper around the FeedObserver native module
 plugins/            config plugin + Kotlin sources copied into android/ at prebuild
@@ -131,6 +147,5 @@ docs/               API proposal for the Arbiter backend team
 - **Platform data exports** (Instagram's "posts viewed", TikTok's watch history) as a second,
   after-the-fact source. Arbiter's current rule says imported history is never uploaded, so this
   is a policy decision first.
-- **TikTok and Facebook.** Add the package name in both places listed in the table above, plus hints.
 - **Distribution.** Google Play reviews accessibility apps that aren't for disability use strictly.
   Plan to distribute the pilot as an APK.
