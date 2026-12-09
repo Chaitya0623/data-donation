@@ -3,6 +3,7 @@ package com.anonymous.arbiterdatadonation
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
@@ -23,6 +24,7 @@ class FeedObserverModule(
         putBoolean("serviceEnabled", isServiceEnabled())
         putBoolean("serviceConnected", FeedAccessibilityService.connected)
         putBoolean("collecting", SnapshotStore.isCollecting(reactContext))
+        putBoolean("batteryUnrestricted", isBatteryUnrestricted())
         putInt("pendingSnapshots", SnapshotStore.pendingSnapshots(reactContext))
         putInt("blockedScreens", stats["blockedScreens"] as Int)
         putInt("droppedBecauseFull", stats["droppedBecauseFull"] as Int)
@@ -53,6 +55,29 @@ class FeedObserverModule(
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
       .setData(Uri.fromParts("package", reactContext.packageName, null))
     openSettings(intent, promise)
+  }
+
+  /**
+   * Battery optimisation lets phone makers (OnePlus, Samsung, Xiaomi) stop the
+   * app in the background, and feed reading with it. Asks Android to exempt
+   * the app; falls back to the list of apps if that request is unavailable.
+   */
+  @ReactMethod
+  fun openBatterySettings(promise: Promise) {
+    val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+      .setData(Uri.fromParts("package", reactContext.packageName, null))
+    try {
+      request.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      reactContext.startActivity(request)
+      promise.resolve(null)
+    } catch (error: Exception) {
+      openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), promise)
+    }
+  }
+
+  private fun isBatteryUnrestricted(): Boolean {
+    val power = reactContext.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
+    return power.isIgnoringBatteryOptimizations(reactContext.packageName)
   }
 
   @ReactMethod

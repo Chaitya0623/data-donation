@@ -21,6 +21,8 @@ export default function Home() {
   // Switched on in settings, but Android has not started the service (it
   // can lag after an update or a crash). Collection would silently do nothing.
   const notRunning = enabled && !status?.serviceConnected;
+  // The phone may stop the app in the background while battery optimisation applies.
+  const batteryRestricted = enabled && status?.batteryUnrestricted === false;
 
   const toggleCollecting = async (next: boolean) => {
     setBusy(true);
@@ -54,7 +56,7 @@ export default function Home() {
       <Card tone="tint">
         <Text style={[styles.title, { color: '#0f3f88' }]}>See what your feed shows.</Text>
         <Text style={[styles.body, { color: '#36557f' }]}>
-          While collection is on, this app notes the public posts Instagram, X and YouTube show you. Everything
+          While collection is on, this app notes the public posts Instagram, X, YouTube, Facebook, TikTok and LinkedIn show you. Everything
           stays on this phone until you review it and choose to donate.
         </Text>
       </Card>
@@ -76,7 +78,7 @@ export default function Home() {
               value={enabled ? 'Turned on' : 'Turned off'}
               detail={
                 enabled
-                  ? 'Android lets this app read Instagram, X and YouTube screens while collection is on.'
+                  ? 'Android lets this app read Instagram, X, YouTube, Facebook, TikTok and LinkedIn screens while collection is on.'
                   : 'Allow it once in Android settings.'
               }
               tone={enabled ? 'success' : 'warning'}
@@ -87,6 +89,16 @@ export default function Home() {
                 Android has not started feed reading yet. If this lasts, switch it off and on again in
                 accessibility settings.
               </Note>
+            )}
+            {batteryRestricted && (
+              <>
+                <Note>Your phone may stop feed reading in the background to save battery.</Note>
+                <Button
+                  label="Let it keep running"
+                  kind="secondary"
+                  onPress={() => void donation.openBatterySettings()}
+                />
+              </>
             )}
           </Card>
 

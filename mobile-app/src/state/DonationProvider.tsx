@@ -71,6 +71,7 @@ type DonationState = {
   setCollecting(collecting: boolean): Promise<void>;
   openAccessibilitySettings(): Promise<void>;
   openAppDetails(): Promise<void>;
+  openBatterySettings(): Promise<void>;
   toggleExcluded(key: string): void;
   deleteEverythingLocal(): Promise<void>;
   connect(server: ArbiterServer, code: string): Promise<void>;
@@ -247,6 +248,10 @@ export function DonationProvider({ children }: { children: ReactNode }) {
 
       async openAppDetails() {
         await feedObserver?.openAppDetails();
+      },
+
+      async openBatterySettings() {
+        await feedObserver?.openBatterySettings();
       },
 
       toggleExcluded(key) {

@@ -56,6 +56,16 @@ function withFeedObserverManifest(config) {
       ],
     });
     application.service = services;
+
+    // Lets the app ask to be exempt from battery optimisation, so phone makers
+    // do not stop feed reading in the background (see openBatterySettings).
+    const manifest = modConfig.modResults.manifest;
+    const permissions = manifest['uses-permission'] ?? [];
+    const BATTERY = 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS';
+    if (!permissions.some((entry) => entry.$['android:name'] === BATTERY)) {
+      permissions.push({ $: { 'android:name': BATTERY } });
+    }
+    manifest['uses-permission'] = permissions;
     return modConfig;
   });
 }

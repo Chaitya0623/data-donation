@@ -5,6 +5,8 @@ export type ObserverStatus = {
   serviceEnabled: boolean;
   serviceConnected: boolean;
   collecting: boolean;
+  /** Exempt from battery optimisation, so the phone will not stop it in the background. */
+  batteryUnrestricted: boolean;
   pendingSnapshots: number;
   blockedScreens: number;
   droppedBecauseFull: number;
@@ -19,6 +21,7 @@ type Bridge = {
   setCollecting(collecting: boolean): Promise<void>;
   openAccessibilitySettings(): Promise<void>;
   openAppDetails(): Promise<void>;
+  openBatterySettings(): Promise<void>;
   readBatch(): Promise<SnapshotBatch | null>;
   acknowledgeBatch(id: string): Promise<boolean>;
   clearSnapshots(): Promise<void>;

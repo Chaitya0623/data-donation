@@ -98,6 +98,11 @@ To measure before a pilot (on a real phone, about 30 minutes each):
   Arbiter is open, so scroll the other app without opening Arbiter, then copy
   `files/feed_snapshots/` with `adb shell run-as`. (`uiautomator dump` fails while a video
   is playing, and X autoplays.)
+- **Keeping it running on a donor's phone.** Install the standalone build (`./gradlew
+  assembleRelease`, JavaScript bundled in), never the development build. Feed reading is native,
+  so it keeps going with the app closed and no network; posts are processed the next time the app
+  opens (raw reads wait on the phone, capped at 25 MB). Setup and the home screen ask the donor to
+  exempt the app from battery optimisation, so phone makers cannot stop it in the background.
 - **The installed development build needs the Mac's dev server.** When testing stops, either install
   the standalone build or turn the app off under Settings → Accessibility, so it does not keep
   reading in the background.

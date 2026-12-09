@@ -8,6 +8,8 @@ export default function Setup() {
   const donation = useDonation();
   const { refresh } = donation;
   const enabled = !!donation.status?.serviceEnabled;
+  // Older builds of the native module do not report it: treat as fine.
+  const batteryOk = donation.status?.batteryUnrestricted !== false;
 
   // Coming back from Android settings: check again straight away.
   useFocusEffect(
@@ -18,7 +20,7 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Title body="Android asks you to allow this once. The app can then read the text of Instagram, X and YouTube screens, and only while you have collection switched on.">
+      <Title body="Android asks you to allow this once. The app can then read the text of Instagram, X, YouTube, Facebook, TikTok and LinkedIn screens, and only while you have collection switched on.">
         Allow feed reading
       </Title>
 
@@ -52,11 +54,27 @@ export default function Setup() {
         </>
       )}
 
+      {enabled && !batteryOk && (
+        <Card>
+          <Status
+            label="Step 2"
+            value="Let it keep running"
+            detail="Some phones (OnePlus, Samsung, Xiaomi) stop apps in the background to save battery, which also stops feed reading. Allow Arbiter to run without battery restrictions."
+            tone="warning"
+          />
+          <Button label="Allow background running" onPress={() => void donation.openBatterySettings()} />
+          <Note>
+            If your phone shows a list instead, find Arbiter and choose “Don’t optimise” or “Unrestricted”. On
+            OnePlus also check Settings → Battery → Battery optimisation.
+          </Note>
+        </Card>
+      )}
+
       {enabled && <Button label="Done" onPress={() => router.back()} />}
 
       <Note>
         Android shows a strong warning for any app with this permission, because it can read the screen.
-        This app only receives events from Instagram, X and YouTube, and its own code skips messages, stories,
+        This app only receives events from Instagram, X, YouTube, Facebook, TikTok and LinkedIn, and its own code skips messages, stories,
         notifications, settings and every text field.
       </Note>
     </Screen>
