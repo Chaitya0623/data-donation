@@ -41,7 +41,7 @@ and findings from the real-phone tests.
 | Screens with a search box (the query, typed-ahead suggestions, results) are skipped whole | `FeedAccessibilityService.hasSearchBox`, `SEARCH_BOX_ID` |
 | The donor's own library (history, likes, saves, playlists, profile) is skipped whole | `showsPrivateLibrary`, `PRIVATE_LIBRARY_LABEL` |
 | A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
-| Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | `src/core/parse.ts`, `DonationProvider.processSnapshots` |
+| Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | the per-app parsers in `src/core/`, `DonationProvider.processSnapshots` |
 | Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
 | Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested", and the Subscriptions and Following feeds, stay on the phone (they reveal whom the donor follows). LinkedIn's connection degree and "X likes this" lines are never kept | `src/core/payload.ts` (`toUploadItem`) |
 | No cloud backup of app data | `app.json` (`android.allowBackup: false`) |
@@ -112,17 +112,24 @@ to Arbiter. Before enabling donations for any of them:
 3. Add the platform to `DONATED_PLATFORMS` and the donor notice, and confirm Arbiter accepts it
    (the browser extension already sends Facebook; TikTok is "coming soon" there).
 
+## X (tested on a real phone, 2026-12-08)
+
+[src/core/x.ts](src/core/x.ts) reads X's Home timeline: display name, @handle, verified badge, post
+age, text (not translation or Grok labels), photo/video, reply/repost/like/view counts, and ads.
+A quoted post is not taken for the author. Two gaps: X's tab bar does not say which tab (For you,
+Following, a list) is showing, so X posts have no feed; and posts whose header shows no @handle
+(some business accounts) are skipped, since Arbiter checks authors by handle. X blocks logins
+from emulators, so it needs a real phone.
+
 ## Tuning the parsers
 
-The X hints in [src/core/platforms.ts](src/core/platforms.ts) are still **starting guesses**: X
-blocks logins from emulators, so it needs a real phone. View ids and descriptions change between
-app releases.
-The test fixtures are synthetic. To measure and fix:
+Each app has its own parser in `src/core/`. Labels change between app releases (YouTube 21.47
+changed its separators), so recheck on a real phone after big app updates. To measure and fix:
 
 1. Use a **test account**. Turn collection on and scroll each app for a few minutes.
 2. Open **Developer tools** in the app. It shows the last raw screens, their view ids and text,
    and which posts were recognised.
-3. Share raw screens to yourself, save them as fixtures in `test/`, fix the hints until the tests
+3. Share raw screens to yourself, save them as fixtures in `test/`, fix the parser until the tests
    pass, and record recall: posts recognised ÷ posts actually on screen.
 4. Also check that DMs and stories in each app really are blocked. The blocked-screen check
    matches window class names; apps that open DMs inside their main screen (Instagram) need a
@@ -132,7 +139,7 @@ The test fixtures are synthetic. To measure and fix:
 
 ```
 src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
-src/core/           pure logic, no React Native: parse, youtube, instagram, facebook, tiktok, linkedin, platforms, sightings, payload, arbiter, consent
+src/core/           pure logic, no React Native: one parser per app (instagram, x, youtube, facebook, tiktok, linkedin), surface, platforms, sightings, payload, report, arbiter, consent
 src/state/          DonationProvider (app state, snapshot processing, donation) and storage
 src/native/         typed wrapper around the FeedObserver native module
 plugins/            config plugin + Kotlin sources copied into android/ at prebuild

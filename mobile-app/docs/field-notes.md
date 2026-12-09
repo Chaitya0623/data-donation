@@ -77,7 +77,7 @@ To measure before a pilot (on a real phone, about 30 minutes each):
 | App | Result |
 | --- | --- |
 | Instagram | Works: author, caption, Home or Reels, post type, counts, sound, ads. |
-| X | Reads authors, text and ads. Still missing: display names, which feed (For you or Following), counts, post age. X's tab bar does not report which tab is selected. Fixed: "Explain this post with Grok", "Post options" and translation labels were taken as post text. |
+| X | Rewritten from real screens (src/core/x.ts): display name, @handle, verified badge, post age, text, photo/video, reply/repost/like/view counts, ads; quoted posts are no longer taken for the author. Gaps: X's tab bar does not report the selected tab, so For you and Following cannot be told apart; posts without a visible @handle are skipped. |
 | YouTube 21.47 | Broke, then fixed. The new version separates label parts with en dashes and writes "verified" in lowercase, so no card matched. Feed ads have a new "Sponsored – headline" layout. Home has its own top tabs, and "Subs" (Subscriptions) is now detected. Shorts in the Home feed carry no channel name, so they are not recorded. |
 | TikTok | The first draft worked on its first real screens, with no account: author, caption, For You, likes, shares, sound. Fixed: a "Follow NAME" button was taken as the caption. |
 | LinkedIn | The first draft mostly worked: author, text, post age, ads. Fixed: the previous post's "579 reactions" was taken as an ad's author. To check: one post may have saved the author's job title instead of the post text. |
@@ -90,20 +90,24 @@ To measure before a pilot (on a real phone, about 30 minutes each):
   ("unusual activity"), which left the Play Store unusable. Use a real phone for X, and for anything
   that needs a new account.
 - **Use a USB cable for test sessions.** Wireless debugging dropped several times when the phone
-  locked or its Wi-Fi changed. Once, the Mac could not see the phone on the network at all until it
+  locked or its Wi-Fi changed. On macOS, VS Code (and Claude Code inside it) can lose the Local
+  Network permission, so every LAN address fails with "No route to host"; start `adb pair` and the
+  adb server from Terminal instead. Once, the Mac could not see the phone on the network at all until it
   was restarted. Set the screen timeout to 10 minutes while testing.
-- **Capturing raw screens for tuning.** The app processes snapshots within a fraction of a second
-  while it runs, so copying them from the phone misses most. `uiautomator dump` also fails while a
-  video is playing (X autoplays). Still to solve, outside the donor-facing app. Until then,
-  use Developer tools → Share raw screen in the development build.
+- **Capturing raw screens for tuning.** The app processes and deletes raw snapshots only while
+  Arbiter is open, so scroll the other app without opening Arbiter, then copy
+  `files/feed_snapshots/` with `adb shell run-as`. (`uiautomator dump` fails while a video
+  is playing, and X autoplays.)
 - **The installed development build needs the Mac's dev server.** When testing stops, either install
   the standalone build or turn the app off under Settings → Accessibility, so it does not keep
   reading in the background.
 
 ## Next
 
-1. X: capture For you and Following, then add display names, feed, counts, post age and quote
-   posts.
+1. X: find another way to tell For you from Following (the tab bar does not report it).
+   Also check X's Messages: if they open inside X's main screen, the screen-name rule does not
+   skip them. The X parser only keeps posts with a post header, so no message is saved, but
+   the raw read would sit on the phone until Arbiter next opens.
 2. Facebook: test on a real account.
 3. Measure battery, heat and background survival (above).
 4. Before enabling uploads for YouTube, Facebook, TikTok or LinkedIn: real fixtures, the donor

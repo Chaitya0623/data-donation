@@ -29,7 +29,7 @@ export default function Developer() {
 
   return (
     <Screen>
-      <Title body="Use this to check and tune the per-app parsers (src/core/platforms.ts). Save shared screens as fixtures in test/.">
+      <Title body="Use this to check and tune the per-app parsers (src/core/). Save shared screens as fixtures in test/.">
         Parser check
       </Title>
 

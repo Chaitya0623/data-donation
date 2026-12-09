@@ -14,7 +14,6 @@ import { AppState } from 'react-native';
 
 import { ARBITER_SERVERS, ArbiterClient, ArbiterError, type ArbiterServer } from '../core/arbiter';
 import { DONATED_PLATFORMS, NOTICE_TEXT, NOTICE_VERSION } from '../core/consent';
-import { parseSnapshot } from '../core/parse';
 import {
   authorKey,
   chunk,
@@ -23,7 +22,7 @@ import {
   type AuthorStatus,
   type SightingUploadItem,
 } from '../core/payload';
-import { BLOCKED_SCREEN, HINTS, PLATFORM_BY_PACKAGE, PRIVATE_LIBRARY_LABEL, SEARCH_BOX_ID } from '../core/platforms';
+import { BLOCKED_SCREEN, PLATFORM_BY_PACKAGE, PRIVATE_LIBRARY_LABEL, SEARCH_BOX_ID } from '../core/platforms';
 import { mergeSightings } from '../core/sightings';
 import { parseInstagram } from '../core/instagram';
 import { detectSurface } from '../core/surface';
@@ -31,6 +30,7 @@ import { parseYouTube } from '../core/youtube';
 import { parseFacebook } from '../core/facebook';
 import { parseLinkedIn } from '../core/linkedin';
 import { parseTikTok } from '../core/tiktok';
+import { parseX } from '../core/x';
 import type { DonationPlatform, ParsedPost, Sighting, Snapshot } from '../core/types';
 import { feedObserver, type ObserverStatus } from '../native/feedObserver';
 import { deleteJson, donationKey, loadJson, saveJson } from './storage';
@@ -444,7 +444,7 @@ export function messageOf(cause: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Each platform's parser. X still uses the generic one (src/core/parse.ts). */
+/** Each platform's parser. */
 function parseFor(platform: DonationPlatform, snapshot: Snapshot): ParsedPost[] {
   switch (platform) {
     case 'youtube':
@@ -458,6 +458,6 @@ function parseFor(platform: DonationPlatform, snapshot: Snapshot): ParsedPost[] 
     case 'linkedin':
       return parseLinkedIn(snapshot);
     case 'x':
-      return parseSnapshot(snapshot, HINTS.x, BLOCKED_SCREEN);
+      return parseX(snapshot);
   }
 }
