@@ -7,6 +7,8 @@ export const PLATFORM_LABEL: Record<DonationPlatform, string> = {
   facebook: 'Facebook',
   tiktok: 'TikTok',
   linkedin: 'LinkedIn',
+  reddit: 'Reddit',
+  truthsocial: 'Truth Social',
 };
 
 /** Keep in sync with PLATFORM_PACKAGES in FeedAccessibilityService.kt. */
@@ -19,14 +21,16 @@ export const PLATFORM_BY_PACKAGE: Record<string, DonationPlatform> = {
   'com.zhiliaoapp.musically': 'tiktok',
   'com.ss.android.ugc.trill': 'tiktok',
   'com.linkedin.android': 'linkedin',
+  'com.reddit.frontpage': 'reddit',
+  'com.truthsocial.android.app': 'truthsocial',
 };
 
 /**
- * Platforms whose apps show the author's name, not a handle: YouTube channel
- * cards, Facebook and LinkedIn. Their `authorHandle` holds that name, so it
- * is shown without an "@".
+ * Platforms whose `authorHandle` is shown as is, without an "@": YouTube
+ * channel cards, Facebook and LinkedIn give names; Reddit gives
+ * "r/community" or "u/advertiser".
  */
-export const NAME_ONLY_PLATFORMS: ReadonlySet<DonationPlatform> = new Set(['youtube', 'facebook', 'linkedin']);
+export const NAME_ONLY_PLATFORMS: ReadonlySet<DonationPlatform> = new Set(['youtube', 'facebook', 'linkedin', 'reddit']);
 
 /** Labels of the donor's own library (history, likes, saves); mirrors the native list. */
 export const PRIVATE_LIBRARY_LABEL = /^(History|Watch history|Liked videos|Watch later|Your videos|Playlists|Saved|Bookmarks|Your activity|How you'll appear)$/;

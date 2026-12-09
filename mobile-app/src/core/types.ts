@@ -1,5 +1,5 @@
 /** Platforms the feed observer reads. Keep in sync with the native package list. */
-export type DonationPlatform = 'instagram' | 'x' | 'youtube' | 'facebook' | 'tiktok' | 'linkedin';
+export type DonationPlatform = 'instagram' | 'x' | 'youtube' | 'facebook' | 'tiktok' | 'linkedin' | 'reddit' | 'truthsocial';
 
 /** One on-screen element as written by FeedAccessibilityService. */
 export type SnapshotNode = {
@@ -35,7 +35,9 @@ export type FeedSurface =
   /** Posts from accounts the donor follows. Never sent: it reveals whom they follow. */
   | 'following'
   /** Facebook's and LinkedIn's Video tabs. */
-  | 'video';
+  | 'video'
+  /** Reddit's Popular feed. */
+  | 'popular';
 
 export type PostKind = 'photo' | 'video' | 'carousel' | 'reel' | 'short' | 'live' | 'post';
 

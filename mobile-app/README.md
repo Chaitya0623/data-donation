@@ -2,7 +2,8 @@
 
 An Android app that records which **public** posts Instagram, X and YouTube show a donor in the native apps,
 so they can donate that feed to Arbiter, just as the browser extension does on desktop. Facebook,
-TikTok and LinkedIn are also read, as first drafts: they stay on the phone (see below).
+TikTok, LinkedIn, Reddit and Truth Social are also read, as first drafts: they stay on the phone
+(see below).
 
 ## How it works
 
@@ -31,19 +32,19 @@ and findings from the real-phone tests.
 
 | Rule | Where |
 | --- | --- |
-| Only Instagram, X, YouTube, Facebook, TikTok and LinkedIn deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
+| Only Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social deliver events | `plugins/feed-observer/res/xml/feed_observer_service.xml` |
 | Nothing is read while collection is paused | `FeedAccessibilityService.onAccessibilityEvent` |
 | Text fields and passwords are never read | `FeedAccessibilityService.collect` |
 | Message, story, notification, settings, login and compose screens are skipped | `FeedAccessibilityService.isBlockedScreen`, `src/core/platforms.ts` |
 | Instagram is read only while the Home or Reels tab is selected and no sheet is open (Messages, Search, Profile, comments, share sheets open inside the same screen) | `FeedAccessibilityService.onFeedTab`, `src/core/instagram.ts` |
-| Facebook, TikTok and LinkedIn are read only while a feed tab (Home, Video, Reels, For You, Following) is selected, so notifications, inboxes, friends lists and profiles are not; if the app does not report its selected tab, nothing is read | `FeedAccessibilityService.onLabelledFeedTab` (`FEED_TAB_LABELS`) |
-| Only Instagram and X are sent; YouTube, Facebook, TikTok and LinkedIn stay on the phone | `DONATED_PLATFORMS` in `src/core/consent.ts` |
+| Facebook, TikTok, LinkedIn, Reddit and Truth Social are read only while a feed tab (Home, Popular, Video, Reels, For You, Following) is selected, so notifications, inboxes, friends lists and profiles are not; if the app does not report its selected tab, nothing is read | `FeedAccessibilityService.onLabelledFeedTab` (`FEED_TAB_LABELS`) |
+| Only Instagram and X are sent; YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social stay on the phone | `DONATED_PLATFORMS` in `src/core/consent.ts` |
 | Screens with a search box (the query, typed-ahead suggestions, results) are skipped whole | `FeedAccessibilityService.hasSearchBox`, `SEARCH_BOX_ID` |
 | The donor's own library (history, likes, saves, playlists, profile) is skipped whole | `showsPrivateLibrary`, `PRIVATE_LIBRARY_LABEL` |
 | A video the donor opened is not counted, only what the feed showed | `src/core/youtube.ts` |
 | Anything not recognised as a feed post is dropped; raw snapshots are deleted once parsed | the per-app parsers in `src/core/`, `DonationProvider.processSnapshots` |
 | Only posts whose author Arbiter reports exactly public may be sent; unknown is private | `src/core/payload.ts` (`isEligible`) |
-| Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested", and the Subscriptions and Following feeds, stay on the phone (they reveal whom the donor follows). LinkedIn's connection degree and "X likes this" lines are never kept | `src/core/payload.ts` (`toUploadItem`) |
+| Only named fields are sent: no dwell, seen counts, likes or follows. "Suggested", and the Subscriptions and Following feeds, stay on the phone (they reveal whom the donor follows). LinkedIn's connection degree and "X likes this" lines, Truth Social's "X ReTruthed" lines and Reddit posters' usernames are never kept | `src/core/payload.ts` (`toUploadItem`) |
 | No cloud backup of app data | `app.json` (`android.allowBackup: false`) |
 | Key in secure storage, and scrubbed from errors | `src/state/storage.ts`, `src/core/arbiter.ts` (`scrub`) |
 
@@ -112,6 +113,28 @@ to Arbiter. Before enabling donations for any of them:
 3. Add the platform to `DONATED_PLATFORMS` and the donor notice, and confirm Arbiter accepts it
    (the browser extension already sends Facebook; TikTok is "coming soon" there).
 
+## Reddit and Truth Social (first drafts, 2026-12-09)
+
+[src/core/reddit.ts](src/core/reddit.ts) and [src/core/truthsocial.ts](src/core/truthsocial.ts)
+were written without either app installed: **not from captured screens**, and their tests are
+synthetic. Package names: `com.reddit.frontpage` and `com.truthsocial.android.app`. Same steps as
+above before enabling donations.
+
+- **Reddit**: a feed card is anchored on its community ("r/pics") or, for ads, the advertiser
+  ("u/AcmeCloud • Promoted"). The home feed names the community, not the poster, so
+  `authorHandle` is "r/community" and posters' usernames are not kept. Reads the title, post age,
+  photo/video/gallery, upvotes and comments, and also handles a card read as one merged
+  description ("r/pics, 3 hours ago, Title, 8.4k upvotes, 210 comments"). Read only while the
+  Home or Popular feed is selected; Popular is its own feed value (`popular`).
+- **Truth Social**: laid out like X. A post is a "@handle" followed within three nodes by its age
+  or "Sponsored"; the display name sits above it. Reads text, verified badge, photo/video, and
+  reply, ReTruth and like counts. A quoted truth (a handle with no buttons before the next post)
+  is kept out of the text and not counted as a post. "X ReTruthed" lines are never kept. Read
+  only while Home/Feed, For You or Following is selected.
+
+Likely first fixes once real screens exist: the tab labels (if the selected tab is not reported,
+nothing is read, by design), and whether Reddit merges each card into one description.
+
 ## X (tested on a real phone, 2026-12-08)
 
 [src/core/x.ts](src/core/x.ts) reads X's Home timeline: display name, @handle, verified badge, post
@@ -139,7 +162,7 @@ changed its separators), so recheck on a real phone after big app updates. To me
 
 ```
 src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
-src/core/           pure logic, no React Native: one parser per app (instagram, x, youtube, facebook, tiktok, linkedin), surface, platforms, sightings, payload, report, arbiter, consent
+src/core/           pure logic, no React Native: one parser per app (instagram, x, youtube, facebook, tiktok, linkedin, reddit, truthsocial), surface, platforms, sightings, payload, report, arbiter, consent
 src/state/          DonationProvider (app state, snapshot processing, donation) and storage
 src/native/         typed wrapper around the FeedObserver native module
 plugins/            config plugin + Kotlin sources copied into android/ at prebuild

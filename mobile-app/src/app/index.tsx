@@ -56,7 +56,7 @@ export default function Home() {
       <Card tone="tint">
         <Text style={[styles.title, { color: '#0f3f88' }]}>See what your feed shows.</Text>
         <Text style={[styles.body, { color: '#36557f' }]}>
-          While collection is on, this app notes the public posts Instagram, X, YouTube, Facebook, TikTok and LinkedIn show you. Everything
+          While collection is on, this app notes the public posts Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social show you. Everything
           stays on this phone until you review it and choose to donate.
         </Text>
       </Card>
@@ -78,7 +78,7 @@ export default function Home() {
               value={enabled ? 'Turned on' : 'Turned off'}
               detail={
                 enabled
-                  ? 'Android lets this app read Instagram, X, YouTube, Facebook, TikTok and LinkedIn screens while collection is on.'
+                  ? 'Android lets this app read Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social screens while collection is on.'
                   : 'Allow it once in Android settings.'
               }
               tone={enabled ? 'success' : 'warning'}

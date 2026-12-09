@@ -9,7 +9,8 @@ after each test session.
 The full table, with the file each rule lives in, is in the README under "Privacy rules". In short:
 
 **What the app reads**
-- Only the listed apps: Instagram, X, YouTube, Facebook, TikTok and LinkedIn. Every other app is
+- Only the listed apps: Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social.
+  Every other app is
   ignored by Android before our code runs.
 - Only while collection is on. Pausing in the app stops reading at once.
 - Never text fields or passwords, so nothing the donor types.
@@ -18,8 +19,8 @@ The full table, with the file each rule lives in, is in the README under "Privac
 - Never the donor's library: history, likes, saves, playlists, profile.
 - Instagram only while its Home or Reels tab is selected and no sheet is open. That keeps out
   Messages, Search, Profile, comments and share sheets, which open inside the same screen.
-- Facebook, TikTok and LinkedIn only while a feed tab is selected (Home, Video, Reels, For You,
-  Following). If an app does not report which tab is selected, nothing is read: it fails closed.
+- Facebook, TikTok, LinkedIn, Reddit and Truth Social only while a feed tab is selected (Home,
+  Popular, Video, Reels, For You, Following). If an app does not report which tab is selected, nothing is read: it fails closed.
 - On YouTube, a video the donor opened is not counted, only what the feed showed.
 
 **What stays on the phone**
@@ -27,8 +28,9 @@ The full table, with the file each rule lives in, is in the README under "Privac
   dropped.
 - "Suggested for you", and the Subscriptions and Following feeds, are never sent: they reveal whom
   the donor follows.
-- LinkedIn's "X likes this" lines and connection degree ("2nd") are never kept.
-- YouTube, Facebook, TikTok and LinkedIn are not sent at all yet. Only Instagram and X are, and only
+- LinkedIn's "X likes this" lines and connection degree ("2nd") are never kept, nor Truth
+  Social's "X ReTruthed" lines or the usernames of Reddit posters.
+- YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social are not sent at all yet. Only Instagram and X are, and only
   posts whose author Arbiter reports as public. Unknown counts as private.
 - Sending is manual: the donor reviews posts, can switch any off, and taps Donate.
 - No cloud backup of app data.
@@ -82,6 +84,7 @@ To measure before a pilot (on a real phone, about 30 minutes each):
 | TikTok | The first draft worked on its first real screens, with no account: author, caption, For You, likes, shares, sound. Fixed: a "Follow NAME" button was taken as the caption. |
 | LinkedIn | The first draft mostly worked: author, text, post age, ads. Fixed: the previous post's "579 reactions" was taken as an ad's author. To check: one post may have saved the author's job title instead of the post text. |
 | Facebook | Not tested: no account. |
+| Reddit, Truth Social | Not tested: first drafts written 2026-12-09 without the apps installed. |
 
 ## Testing notes
 
@@ -113,7 +116,7 @@ To measure before a pilot (on a real phone, about 30 minutes each):
    Also check X's Messages: if they open inside X's main screen, the screen-name rule does not
    skip them. The X parser only keeps posts with a post header, so no message is saved, but
    the raw read would sit on the phone until Arbiter next opens.
-2. Facebook: test on a real account.
+2. Facebook, Reddit and Truth Social: test on a real phone.
 3. Measure battery, heat and background survival (above).
-4. Before enabling uploads for YouTube, Facebook, TikTok or LinkedIn: real fixtures, the donor
+4. Before enabling uploads for YouTube, Facebook, TikTok, LinkedIn, Reddit or Truth Social: real fixtures, the donor
    notice, and Arbiter accepting the platform.

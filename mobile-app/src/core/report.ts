@@ -122,7 +122,7 @@ export function recommendedShare(report: FeedReport): number | undefined {
 }
 
 export function displayAccount(account: Pick<RankedAccount, 'platform' | 'handle' | 'name'>): string {
-  // Instagram, X and TikTok handles get an "@"; YouTube, Facebook and LinkedIn give names.
+  // Instagram, X, TikTok and Truth Social handles get an "@"; the rest are shown as is.
   return NAME_ONLY_PLATFORMS.has(account.platform) ? account.name ?? account.handle : `@${account.handle}`;
 }
 

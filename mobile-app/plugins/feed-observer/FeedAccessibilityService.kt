@@ -162,7 +162,7 @@ class FeedAccessibilityService : AccessibilityService() {
   }
 
   /**
-   * Facebook, TikTok and LinkedIn keep notifications, inboxes, friends lists
+   * Facebook, TikTok, LinkedIn, Reddit and Truth Social keep notifications, inboxes, friends lists
    * and profiles as tabs of the same screen, and their tab views have no
    * stable ids. For apps in FEED_TAB_LABELS a screen is read only while a tab
    * whose label names a feed is selected. No selected feed tab (the tab bar
@@ -241,6 +241,8 @@ class FeedAccessibilityService : AccessibilityService() {
       "com.zhiliaoapp.musically",
       "com.ss.android.ugc.trill",
       "com.linkedin.android",
+      "com.reddit.frontpage",
+      "com.truthsocial.android.app",
     )
 
     private val BLOCKED_SCREEN_TOKENS = listOf(
@@ -269,6 +271,8 @@ class FeedAccessibilityService : AccessibilityService() {
       "com.zhiliaoapp.musically" to Regex("^(Home|For You|Following)\\b", RegexOption.IGNORE_CASE),
       "com.ss.android.ugc.trill" to Regex("^(Home|For You|Following)\\b", RegexOption.IGNORE_CASE),
       "com.linkedin.android" to Regex("^(Home|Video)\\b", RegexOption.IGNORE_CASE),
+      "com.reddit.frontpage" to Regex("^(Home|Popular)\\b", RegexOption.IGNORE_CASE),
+      "com.truthsocial.android.app" to Regex("^(Home|Feed|For You|Following)\\b", RegexOption.IGNORE_CASE),
     )
     private val SELECTED_STATE = Regex("(^|[,\\s])selected\\b", RegexOption.IGNORE_CASE)
     private val NOT_SELECTED_STATE = Regex("(not|un)\\s*selected", RegexOption.IGNORE_CASE)

@@ -66,3 +66,12 @@ test('youtube 21.47: the "Subs" top tab on Home is Subscriptions', () => {
   assert.equal(detectSurface(snapshot(yt, [chip('Home'), chip('Subs', 1), tab({ d: 'Home', s: 1 })])), 'subscriptions');
   assert.equal(detectSurface(snapshot(yt, [chip('Home', 1), chip('Subs'), tab({ d: 'Home', s: 1 })])), 'home');
 });
+
+test('labelled tabs: Reddit, Truth Social', () => {
+  const tab = (fields: Omit<SnapshotNode, 'b'>): SnapshotNode => ({ ...fields, b: [0, 2000, 200, 2100] });
+  const at = (app: string, nodes: SnapshotNode[]): Snapshot => ({ v: 1, app, at: 0, screen: 'MainActivity', nodes });
+  assert.equal(detectSurface(at('com.reddit.frontpage', [tab({ d: 'Home', s: 1 })])), 'home');
+  assert.equal(detectSurface(at('com.reddit.frontpage', [tab({ t: 'Popular', s: 1 })])), 'popular');
+  assert.equal(detectSurface(at('com.reddit.frontpage', [tab({ d: 'Inbox', s: 1 })])), undefined);
+  assert.equal(detectSurface(at('com.truthsocial.android.app', [tab({ d: 'Following', s: 1 })])), 'following');
+});

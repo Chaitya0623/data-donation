@@ -29,6 +29,8 @@ import { detectSurface } from '../core/surface';
 import { parseYouTube } from '../core/youtube';
 import { parseFacebook } from '../core/facebook';
 import { parseLinkedIn } from '../core/linkedin';
+import { parseReddit } from '../core/reddit';
+import { parseTruthSocial } from '../core/truthsocial';
 import { parseTikTok } from '../core/tiktok';
 import { parseX } from '../core/x';
 import type { DonationPlatform, ParsedPost, Sighting, Snapshot } from '../core/types';
@@ -462,6 +464,10 @@ function parseFor(platform: DonationPlatform, snapshot: Snapshot): ParsedPost[] 
       return parseTikTok(snapshot);
     case 'linkedin':
       return parseLinkedIn(snapshot);
+    case 'reddit':
+      return parseReddit(snapshot);
+    case 'truthsocial':
+      return parseTruthSocial(snapshot);
     case 'x':
       return parseX(snapshot);
   }

@@ -8,8 +8,8 @@ import type { FeedSurface, Snapshot } from './types';
  *  - Instagram: tab ids feed_tab (Home) and clips_tab (Reels).
  *  - YouTube: tabs labelled "Home", "Shorts", "Subscriptions". Cards under a
  *    video player (id watch_player) are its "Up next" list, whatever the tab.
- *  - X, Facebook, TikTok, LinkedIn: the selected tab's label (LABELLED_TABS).
- *    Untested on real snapshots for Facebook, TikTok and LinkedIn.
+ *  - X, Facebook, TikTok, LinkedIn, Reddit, Truth Social: the selected tab's
+ *    label (LABELLED_TABS). Untested on real snapshots except for X.
  */
 export function detectSurface(snapshot: Snapshot): FeedSurface | undefined {
   const nodes = snapshot.nodes;
@@ -58,6 +58,15 @@ const LABELLED_TABS: Record<string, [RegExp, FeedSurface][]> = {
     [/^video\b/i, 'video'],
     [/^home\b/i, 'home'],
   ],
+  'com.reddit.frontpage': [
+    [/^popular\b/i, 'popular'],
+    [/^home\b/i, 'home'],
+  ],
+  'com.truthsocial.android.app': [
+    [/^for you\b/i, 'for_you'],
+    [/^following\b/i, 'following'],
+    [/^(home|feed)\b/i, 'home'],
+  ],
 };
 LABELLED_TABS['com.ss.android.ugc.trill'] = LABELLED_TABS['com.zhiliaoapp.musically'];
 
@@ -76,4 +85,5 @@ export const SURFACE_LABEL: Record<FeedSurface, string> = {
   for_you: 'For you',
   following: 'Following',
   video: 'Video',
+  popular: 'Popular',
 };
