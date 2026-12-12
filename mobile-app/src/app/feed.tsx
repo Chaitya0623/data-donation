@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DONATED_PLATFORMS } from '../core/consent';
+import { displayLink } from '../core/links';
 import { formatCount } from '../core/metadata';
 import { SURFACE_LABEL } from '../core/surface';
 import { NAME_ONLY_PLATFORMS, PLATFORM_LABEL } from '../core/platforms';
@@ -144,6 +145,7 @@ function details(sighting: Sighting): string {
   if (sighting.location) parts.push(`📍 ${sighting.location}`);
   if (sighting.audio) parts.push(`♪ ${sighting.audio}`);
   if (sighting.collaborators?.length) parts.push(`with ${sighting.collaborators.join(', ')}`);
+  for (const link of sighting.links ?? []) parts.push(`🔗 ${displayLink(link)}`);
   if (sighting.verified) parts.push('Verified');
   if (sighting.suggested) parts.push('Suggested to you');
   return parts.join(' · ');

@@ -13,6 +13,8 @@ export type SnapshotNode = {
   b: [number, number, number, number];
   /** 1 when the view is selected (e.g. the current tab). */
   s?: 1;
+  /** Targets of web links in the text (Android link spans), when the app exposes them. */
+  u?: string[];
 };
 
 /** One raw screen read. Never leaves the device. */
@@ -86,6 +88,11 @@ export type ParsedPost = {
   verified?: boolean;
   durationSec?: number;
   metrics?: PostMetrics;
+  /**
+   * Web links in the post's text (a shared article or site). Not the post's
+   * own address: the apps do not expose it. Local only until Arbiter accepts it.
+   */
+  links?: string[];
 };
 
 export type SightingStatus =

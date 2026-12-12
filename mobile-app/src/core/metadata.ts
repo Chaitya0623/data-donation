@@ -1,3 +1,4 @@
+import { mergeLinks } from './links.ts';
 import type { ParsedPost, PostMetrics } from './types';
 
 /**
@@ -139,6 +140,8 @@ export function mergeMetadata<T extends Partial<ParsedPost>>(current: T, fresh: 
     }
   }
   if (fresh.metrics) merged.metrics = { ...current.metrics, ...fresh.metrics };
+  const links = mergeLinks(current.links, fresh.links);
+  if (links) merged.links = links;
   return merged;
 }
 

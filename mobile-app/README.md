@@ -144,6 +144,16 @@ Following, a list) is showing, so X posts have no feed; and posts whose header s
 (some business accounts) are skipped, since Arbiter checks authors by handle. X blocks logins
 from emulators, so it needs a real phone.
 
+## Links in posts (2026-12-12)
+
+The apps do not expose a post's own address (its permalink or ID) to screen readers, so the phone
+cannot record it. What it does record is **web links inside the post**
+([src/core/links.ts](src/core/links.ts)): links written in the text, and the full target of a
+tappable link when Android passes it on (the service saves `URLSpan` targets as `u`). Up to five per
+post, shown in the post list. They stay on the phone until Arbiter accepts a `links` field (see
+[docs/mobile-api-proposal.md](docs/mobile-api-proposal.md)). Which apps pass full link targets is not
+yet checked on a real phone; links written out in the text work everywhere.
+
 ## Tuning the parsers
 
 Each app has its own parser in `src/core/`. Labels change between app releases (YouTube 21.47

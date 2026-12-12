@@ -104,6 +104,7 @@ Every field after `seenAt` is optional and present only when the app showed it:
 | `location`, `audio`, `collaborators` | The post's tagged place, sound or song, and co-authors |
 | `verified` | The platform's verified badge on the author |
 | `durationSec` | Video length |
+| `links` | *Proposed, not sent yet.* Up to 5 web links in the post's text (a shared article or site), e.g. `https://nytimes.com/2026/12/10/climate`. Some are cut off as the app shows them (`nytimes.com/2026/12/…` becomes `nytimes.com/2026/12`). Not the post's own address: the apps do not expose it. |
 | `metrics` | Public counts as last seen on the post: `likes`, `comments`, `reposts`, `shares`, `saves`, `views`, `watching` (live). Counts shown as "566K" are rounded by the app. |
 
 - At most 100 items; `batchId` is an idempotency key, as for presign.

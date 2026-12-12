@@ -4,6 +4,8 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.text.Spanned
+import android.text.style.URLSpan
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.json.JSONArray
@@ -111,6 +113,7 @@ class FeedAccessibilityService : AccessibilityService() {
       node.viewIdResourceName?.substringAfter(":id/")?.let { entry.put("id", it) }
       // Which tab is selected tells which feed this is (Home, Reels, Shorts).
       if (isSelectedNode(node, description)) entry.put("s", 1)
+      linkTargets(node.text).takeIf { it.isNotEmpty() }?.let { entry.put("u", JSONArray(it)) }
       entry.put("b", JSONArray(listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)))
       out.put(entry)
     }
@@ -123,6 +126,20 @@ class FeedAccessibilityService : AccessibilityService() {
         recycle(child)
       }
     }
+  }
+
+  /**
+   * Web addresses behind link spans in a node's text (Android keeps URLSpans
+   * for accessibility services). Only http(s) links in public post text:
+   * other schemes (mailto:, tel:, app links) are dropped.
+   */
+  private fun linkTargets(text: CharSequence?): List<String> {
+    if (text !is Spanned) return emptyList()
+    return text.getSpans(0, text.length, URLSpan::class.java)
+      .mapNotNull { it.url }
+      .filter { it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true) }
+      .distinct()
+      .take(MAX_LINKS)
   }
 
   /**
@@ -231,6 +248,7 @@ class FeedAccessibilityService : AccessibilityService() {
     private const val MAX_NODES = 400
     private const val MAX_DEPTH = 40
     private const val MAX_TEXT = 2_000
+    private const val MAX_LINKS = 5
 
     /** Keep in sync with packageNames in res/xml/feed_observer_service.xml. */
     val PLATFORM_PACKAGES = setOf(

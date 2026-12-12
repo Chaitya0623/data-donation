@@ -28,6 +28,7 @@ import { parseInstagram } from '../core/instagram';
 import { detectSurface } from '../core/surface';
 import { parseYouTube } from '../core/youtube';
 import { parseFacebook } from '../core/facebook';
+import { attachLinks } from '../core/links';
 import { parseLinkedIn } from '../core/linkedin';
 import { parseReddit } from '../core/reddit';
 import { parseTruthSocial } from '../core/truthsocial';
@@ -148,6 +149,7 @@ export function DonationProvider({ children }: { children: ReactNode }) {
                 (!!node.id && SEARCH_BOX_ID.test(node.id)) || PRIVATE_LIBRARY_LABEL.test(node.t ?? node.d ?? ''),
             );
           const parsed = blocked ? [] : parseFor(platform, snapshot);
+          attachLinks(parsed, snapshot.nodes);
           const surface = detectSurface(snapshot);
           if (surface) for (const post of parsed) post.surface ??= surface;
           posts.push(...parsed);
