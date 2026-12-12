@@ -23,6 +23,9 @@ export const PLATFORM_BY_PACKAGE: Record<string, DonationPlatform> = {
   'com.linkedin.android': 'linkedin',
   'com.reddit.frontpage': 'reddit',
   'com.truthsocial.android.app': 'truthsocial',
+  // iOS: the broadcast extension recognises the app from the screen's text (targets/broadcast).
+  'ocr:x': 'x',
+  'ocr:instagram': 'instagram',
 };
 
 /**

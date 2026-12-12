@@ -6,6 +6,9 @@ after each test session.
 
 ## Guardrails
 
+iOS has its own guardrails (screen broadcast, frames never stored, private screens and
+notification banners dropped): see [ios.md](ios.md).
+
 The full table, with the file each rule lives in, is in the README under "Privacy rules". In short:
 
 **What the app reads**

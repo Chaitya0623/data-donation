@@ -3,7 +3,8 @@
 An Android app that records which **public** posts Instagram, X and YouTube show a donor in the native apps,
 so they can donate that feed to Arbiter, just as the browser extension does on desktop. Facebook,
 TikTok, LinkedIn, Reddit and Truth Social are also read, as first drafts: they stay on the phone
-(see below).
+(see below). An iOS version (screen broadcast with on-device text recognition, X and Instagram)
+is written but not yet run on an iPhone: see [docs/ios.md](docs/ios.md).
 
 ## How it works
 
@@ -69,6 +70,7 @@ until you open App info → ⋮ → **Allow restricted settings**. The setup scr
 
 ```sh
 npm test                 # parser, merge, eligibility and payload tests (Node's test runner)
+npm run test:ios         # iOS screen classifier tests + typecheck of the broadcast extension (no Xcode needed)
 npx tsc --noEmit
 npx expo lint
 npx expo-doctor
@@ -172,21 +174,24 @@ changed its separators), so recheck on a real phone after big app updates. To me
 
 ```
 src/app/            screens (Expo Router): home, setup, feed, donate, connect, developer
-src/core/           pure logic, no React Native: one parser per app (instagram, x, youtube, facebook, tiktok, linkedin, reddit, truthsocial), surface, platforms, sightings, payload, report, arbiter, consent
+src/core/           pure logic, no React Native: one parser per app (instagram, x, youtube, facebook, tiktok, linkedin, reddit, truthsocial; x-ocr and instagram-ocr for iOS), surface, platforms, sightings, payload, report, arbiter, consent
 src/state/          DonationProvider (app state, snapshot processing, donation) and storage
 src/native/         typed wrapper around the FeedObserver native module
 plugins/            config plugin + Kotlin sources copied into android/ at prebuild
+targets/broadcast/  iOS broadcast extension (Swift): text recognition, screen classifier, snapshot queue
+modules/feed-observer-ios/  iOS side of the FeedObserver module, and the broadcast picker
+ios-tests/          Swift tests for the screen classifier (scripts/test-ios.sh)
 test/               node --test suites
 docs/               API proposal for the Arbiter backend team
 ```
 
-`android/` is generated and git-ignored. Change native code in `plugins/feed-observer/`, never in
-`android/`.
+`android/` and `ios/` are generated and git-ignored. Change native code in `plugins/feed-observer/`,
+`targets/broadcast/` and `modules/feed-observer-ios/`, never in `android/` or `ios/`.
 
 ## Not built yet
 
-- **iOS.** iOS has no accessibility access to other apps. The route there is a ReplayKit
-  broadcast extension, Apple's on-device text recognition (Vision), and these same parsers.
+- **iOS on a real iPhone.** Written (see [docs/ios.md](docs/ios.md)), not yet built or tested:
+  needs Xcode 16 or EAS, and an Apple Developer team.
 - **Platform data exports** (Instagram's "posts viewed", TikTok's watch history) as a second,
   after-the-fact source. Arbiter's current rule says imported history is never uploaded, so this
   is a policy decision first.

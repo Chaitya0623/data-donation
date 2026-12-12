@@ -1,10 +1,69 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
+
+import { BroadcastButton } from '../native/BroadcastButton';
 
 import { useDonation } from '../state/DonationProvider';
 import { Button, Card, Note, Screen, Status, Title } from '../ui/kit';
 
 export default function Setup() {
+  return Platform.OS === 'ios' ? <IosSetup /> : <AndroidSetup />;
+}
+
+/**
+ * iPhone: apps cannot read other apps, so feed reading is a screen broadcast
+ * the donor starts. The broadcast reads the screen's text on the phone and
+ * keeps only X and Instagram feed posts; the picture is never saved or sent.
+ */
+function IosSetup() {
+  const donation = useDonation();
+  const { refresh } = donation;
+  const running = !!donation.status?.serviceEnabled;
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
+
+  return (
+    <Screen>
+      <Title body="iPhone apps cannot read other apps, so this app uses a screen broadcast that only you can start. While it runs, your iPhone reads the text on the screen, on the phone itself, and keeps only the X and Instagram feed posts it recognises. The picture of your screen is never saved or sent.">
+        Start feed reading
+      </Title>
+
+      <Card>
+        <Status
+          label="Status"
+          value={running ? 'Feed reading is on' : 'Feed reading is off'}
+          tone={running ? 'success' : 'warning'}
+        />
+      </Card>
+
+      {!running && (
+        <Card>
+          <Status
+            label="Step 1"
+            value="Start the screen broadcast"
+            detail='Tap the button, check that "Arbiter feed donation" is chosen, then tap Start Broadcast. Leave the microphone off.'
+          />
+          <BroadcastButton label="Start feed reading" />
+        </Card>
+      )}
+
+      {running && <Button label="Done" onPress={() => router.back()} />}
+
+      <Note>
+        A red indicator at the top of the screen shows while it runs. To stop, tap it, or use Screen Recording in
+        Control Centre. If it stops (for example after a restart), start it again here. Screens with messages,
+        notifications, search, comments or the keyboard are skipped, and so is every other app.
+      </Note>
+    </Screen>
+  );
+}
+
+function AndroidSetup() {
   const donation = useDonation();
   const { refresh } = donation;
   const enabled = !!donation.status?.serviceEnabled;

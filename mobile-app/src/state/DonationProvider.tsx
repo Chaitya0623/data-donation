@@ -28,7 +28,10 @@ import { parseInstagram } from '../core/instagram';
 import { detectSurface } from '../core/surface';
 import { parseYouTube } from '../core/youtube';
 import { parseFacebook } from '../core/facebook';
+import { parseInstagramOcr } from '../core/instagram-ocr';
 import { attachLinks } from '../core/links';
+import { isOcrSnapshot } from '../core/ocr';
+import { parseXOcr } from '../core/x-ocr';
 import { parseLinkedIn } from '../core/linkedin';
 import { parseReddit } from '../core/reddit';
 import { parseTruthSocial } from '../core/truthsocial';
@@ -455,6 +458,12 @@ export function messageOf(cause: unknown, fallback: string): string {
 
 /** Each platform's parser. */
 function parseFor(platform: DonationPlatform, snapshot: Snapshot): ParsedPost[] {
+  // iOS snapshots are recognised text, not an accessibility tree: their own parsers.
+  if (isOcrSnapshot(snapshot)) {
+    if (platform === 'x') return parseXOcr(snapshot);
+    if (platform === 'instagram') return parseInstagramOcr(snapshot);
+    return [];
+  }
   switch (platform) {
     case 'youtube':
       return parseYouTube(snapshot);

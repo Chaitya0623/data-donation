@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Switch, Text, View } from 'react-native';
 
 import { DONATED_PLATFORMS } from '../core/consent';
 import { PLATFORM_BY_PACKAGE, PLATFORM_LABEL } from '../core/platforms';
@@ -66,7 +66,7 @@ export default function Home() {
           <Status
             label="Feed reading"
             value="Not available here"
-            detail="Feed reading needs the Android development build (npx expo run:android). iOS has no equivalent yet, and Expo Go cannot load the native module."
+            detail="Feed reading needs a build of this app with its native code (npx expo run:android or run:ios, or an EAS build). Expo Go cannot load it."
             tone="warning"
           />
         </Card>
@@ -77,9 +77,13 @@ export default function Home() {
               label="1 · Feed reading"
               value={enabled ? 'Turned on' : 'Turned off'}
               detail={
-                enabled
-                  ? 'Android lets this app read Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social screens while collection is on.'
-                  : 'Allow it once in Android settings.'
+                Platform.OS === 'ios'
+                  ? enabled
+                    ? 'The screen broadcast is running. Your iPhone reads X and Instagram feeds while collection is on.'
+                    : 'Start the screen broadcast. It stops when you stop it or restart the phone.'
+                  : enabled
+                    ? 'Android lets this app read Instagram, X, YouTube, Facebook, TikTok, LinkedIn, Reddit and Truth Social screens while collection is on.'
+                    : 'Allow it once in Android settings.'
               }
               tone={enabled ? 'success' : 'warning'}
             />

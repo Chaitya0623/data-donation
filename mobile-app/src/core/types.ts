@@ -23,6 +23,8 @@ export type Snapshot = {
   app: string;
   at: number;
   screen: string;
+  /** Screen size in pixels; written by the iOS broadcast extension, whose nodes are text lines. */
+  size?: [number, number];
   nodes: SnapshotNode[];
 };
 
