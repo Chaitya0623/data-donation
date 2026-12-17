@@ -56,5 +56,13 @@ check(ScreenClassifier.classify(other, height: H) == .unknown, "another app is n
 
 check(ScreenClassifier.rowsOf([node("Jane Doe", x: 40, top: 500), node("@janedoe · 2h", x: 300, top: 502)]) == ["Jane Doe @janedoe · 2h"], "nodes on one line make one row")
 
+y = 150
+let splash = [node("Instagram", top: 900), node("from", top: 1700), node("∞0 Meta", top: 1760)]
+check(ScreenClassifier.classify(splash, height: H) == .unknown, "the launch screen is not a feed")
+
+y = 400
+let newFeed = [node("natgeo"), node("Follow", x: 700), node("natgeo A view of the reef at dawn… more", top: 1500), node("3 hours ago")]
+if case let .feed(app, _) = ScreenClassifier.classify(newFeed, height: H) { check(app == "ocr:instagram", "the current instagram feed is recognised") } else { check(false, "the current instagram feed is recognised") }
+
 print(failures == 0 ? "all passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -26,35 +26,92 @@ final class SampleHandler: RPBroadcastSampleHandler {
   private var lastRead: CFAbsoluteTime = 0
   private var lastFingerprint: [UInt8] = []
   private var lastSignature: Int?
+  /** Counters for test builds: frames received, read, and what each was judged as. */
+  private var stats: [String: Int] = [:]
+  private var statsSavedAt: CFAbsoluteTime = 0
+  private var server: LoopbackServer?
 
   override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
     writer.setBroadcasting(true)
+    SharedStore.defaults?.set(SharedStore.now(), forKey: "startedAt")
+    SharedStore.defaults?.removeObject(forKey: "stats")
+    server = LoopbackServer(writer: writer) { [weak self] in self?.statusForApp() ?? [:] }
+    server?.start()
+  }
+
+  /** What the app shows while the broadcast runs (local test builds, via LoopbackServer). */
+  private func statusForApp() -> [String: Any] {
+    let defaults = SharedStore.defaults
+    return [
+      "serviceEnabled": true,
+      "serviceConnected": true,
+      "collecting": writer.isCollecting,
+      "batteryUnrestricted": true,
+      "pendingSnapshots": SharedStore.pendingSnapshots(),
+      "blockedScreens": defaults?.integer(forKey: SharedStore.Key.blocked) ?? 0,
+      "droppedBecauseFull": defaults?.integer(forKey: SharedStore.Key.droppedFull) ?? 0,
+      "lastCaptureAt": defaults?.double(forKey: SharedStore.Key.lastCaptureAt) ?? 0,
+      "lastApp": defaults?.string(forKey: SharedStore.Key.lastApp) ?? NSNull(),
+    ]
   }
 
   override func broadcastFinished() {
+    server?.stop()
+    server = nil
+    saveStats(force: true)
+    SharedStore.defaults?.set(SharedStore.now(), forKey: "finishedAt")
     writer.setBroadcasting(false)
+  }
+
+  private func count(_ key: String) {
+    stats[key, default: 0] += 1
+    saveStats(force: false)
+  }
+
+  /** Saved at most every five seconds: only counts, never text. */
+  private func saveStats(force: Bool) {
+    let now = CFAbsoluteTimeGetCurrent()
+    guard force || now - statsSavedAt > 5 else { return }
+    statsSavedAt = now
+    SharedStore.defaults?.set(stats, forKey: "stats")
   }
 
   override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
     guard sampleBufferType == .video else { return }
     writer.heartbeat()
+    count("frames")
     let now = CFAbsoluteTimeGetCurrent()
     guard now - lastRead >= Self.interval else { return }
     lastRead = now
-    guard writer.isCollecting, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+    guard writer.isCollecting else { return count("notCollecting") }
+    guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return count("noPixels") }
     let orientation = Self.orientation(of: sampleBuffer)
     autoreleasepool { read(pixels, orientation: orientation) }
   }
 
   private func read(_ pixels: CVPixelBuffer, orientation: CGImagePropertyOrientation) {
     let fingerprint = Fingerprint.of(pixels)
-    if Fingerprint.similar(fingerprint, lastFingerprint) { return }
+    if Fingerprint.similar(fingerprint, lastFingerprint) { return count("unchanged") }
     lastFingerprint = fingerprint
 
     let result = reader.read(pixels, orientation: orientation)
-    switch ScreenClassifier.classify(result.nodes, height: result.height) {
+    count(result.nodes.isEmpty ? "noText" : "read")
+    let verdict = ScreenClassifier.classify(result.nodes, height: result.height)
+    switch verdict {
+    case .unknown: count("unknown")
+    case .blocked: count("blocked")
+    case let .feed(app, _): count(app)
+    }
+    switch verdict {
     case .unknown:
-      return
+      // Local test builds only: keep frames that nearly passed, to tune the cues.
+      guard SharedStore.localTest else { return }
+      let nodes = ScreenClassifier.withoutBanner(result.nodes, height: result.height)
+      let (x, instagram) = ScreenClassifier.scores(nodes, height: result.height)
+      guard max(x, instagram) >= 1 else { return }
+      if let line = Self.encode(app: "ocr:nearmiss-x\(x)-ig\(instagram)", nodes: nodes, width: result.width, height: result.height) {
+        writer.appendNearMiss(line: line)
+      }
     case .blocked:
       writer.countBlocked()
     case let .feed(app, nodes):

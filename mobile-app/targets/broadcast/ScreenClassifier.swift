@@ -35,9 +35,10 @@ enum ScreenClassifier {
     if keyboardVisible(nodes, height: height) { return .blocked("keyboard") }
     if let cue = privateCue(nodes) { return .blocked(cue) }
 
-    let rows = rowsOf(nodes)
-    let x = xScore(rows, height: height)
-    let instagram = instagramScore(rows, height: height)
+    // Instagram's launch screen ("from ∞ Meta"): not a feed.
+    if nodes.contains(where: { $0.top > height * 80 / 100 && matches($0.text, #"Meta$"#) }) { return .unknown }
+
+    let (x, instagram) = scores(nodes, height: height)
     if x >= 2 && x >= instagram { return .feed(app: "ocr:x", nodes: nodes) }
     if instagram >= 2 { return .feed(app: "ocr:instagram", nodes: nodes) }
     return .unknown
@@ -79,6 +80,15 @@ enum ScreenClassifier {
 
   // MARK: Apps
 
+  /**
+   * How much a frame looks like X and like Instagram. Local test builds also
+   * keep frames scoring 1 ("near misses") to tune these cues on real screens.
+   */
+  static func scores(_ nodes: [TextNode], height: Int) -> (x: Int, instagram: Int) {
+    let rows = rowsOf(nodes)
+    return (xScore(rows, height: height), instagramScore(rows, height: height))
+  }
+
   /** X: "Name @handle · 2h" headers, and the For you / Following tabs. */
   static func xScore(_ rows: [String], height: Int) -> Int {
     let headers = rows.filter { matches($0, #"@[A-Za-z0-9_]{1,15}\s*[·•]\s*(\d{1,2}[smhd]|[A-Z][a-z]{2} \d{1,2})\b"#) }.count
@@ -86,7 +96,7 @@ enum ScreenClassifier {
     return headers * 2 + tabs
   }
 
-  /** Instagram: its feed's fixed phrases. Each counts once. */
+  /** Instagram: its feed's fixed phrases and shapes. Each counts once. */
   static func instagramScore(_ rows: [String], height: Int) -> Int {
     let cues = [
       #"^Liked by "#,
@@ -97,6 +107,12 @@ enum ScreenClassifier {
       #"^Instagram$"#,
       #"^Your story\b"#,
       #"(?i)original audio"#,
+      // The current feed (2026): post ages, cut-off captions, Follow buttons, the Reels tab.
+      #"^\d{1,2} (minute|hour|day|week)s? ago$"#,
+      #"^(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}$"#,
+      #"^[a-z0-9._]{2,30} .+(…|\.\.\.) ?more$"#,
+      #"^Follow$"#,
+      #"^Reels$"#,
     ]
     return cues.filter { cue in rows.contains { matches($0, cue) } }.count
   }

@@ -1,8 +1,45 @@
-# iOS feed reading (first draft, 2026-12-12)
+# iOS feed reading (tested on an iPhone, 2026-12-17)
 
 iPhone apps cannot read other apps: there is no equivalent of Android's accessibility service. The
-iOS route is a **screen broadcast** that the donor starts, read on the phone. Nothing here has run
-on an iPhone yet: it is written, unit-tested and typechecked, and needs a first build and test.
+iOS route is a **screen broadcast** that the donor starts, read on the phone.
+
+## Status after the first iPhone test (2026-12-17)
+
+Tested on an iPhone 16 (iOS 27.2) with Xcode 27.3 and a free Apple account.
+
+- **It works end to end.** Started from the app, the broadcast read X and Instagram on the phone and
+  the app listed the posts: 18 X posts (right authors and text, ads included) and 2 Instagram posts
+  from a few minutes of scrolling. Messages and the keyboard were blocked.
+- **Judged not feasible for donors as the main route.** The donor must start the broadcast by hand
+  every session and confirm iOS's prompt; no app can start it automatically, on a schedule or from a
+  Shortcut. Android stays the always-on version. Options for iOS: occasional "donate a session"
+  broadcasts, and/or platform data downloads (TikTok and YouTube watch history).
+- Parser gaps seen: X counts mostly missing and some counts or "Translated from Turkish" in the text;
+  one post listed twice. Instagram's current feed was barely recognised (1 in 30 screens), so its cues
+  were widened (post ages, "… more" captions, Follow, Reels) but not yet re-tested.
+- Text inside images and videos is read too (e.g. "POV: You're in a rom-com movie."), which gives some
+  of a post's visual content.
+- The app cannot stop the broadcast yet: stop it from the red indicator or Control Centre.
+
+## Free-account test builds
+
+Personal (free) teams cannot use App Groups, so the app and the extension cannot share files. For
+testing only, a build can run in **local test mode**:
+
+- add `ArbiterLocalTest` (Boolean, YES) and `ArbiterLocalTestToken` (a random string) to
+  `targets/broadcast/Info.plist`, and the same token to `ios/ArbiterDataDonation/Info.plist`
+  (never commit them);
+- build with `CODE_SIGN_ENTITLEMENTS=` and your team, e.g.
+  `xcodebuild -workspace ios/ArbiterDataDonation.xcworkspace -scheme ArbiterDataDonation -configuration Release -destination id=<UDID> DEVELOPMENT_TEAM=<TEAM> CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS= -allowProvisioningUpdates build`,
+  then `xcrun devicectl device install app --device <UDID> <path to .app>`;
+- the extension keeps snapshots in its own container and, while the broadcast runs, hands them to
+  the app over a loopback socket that needs the token (`LoopbackServer`, `LoopbackClient`), so posts
+  show in the app while the broadcast is on. Collection is always on in this mode;
+- it also keeps frame counters (`stats`) and up to 300 near-miss frames (`nearmiss.jsonl`) for
+  tuning. Copy them off with `xcrun devicectl device copy from --domain-type appDataContainer
+  --domain-identifier com.anonymous.arbiterdatadonation.broadcast`.
+
+Without both keys, or with the App Group present, none of this runs.
 
 ## How it works
 

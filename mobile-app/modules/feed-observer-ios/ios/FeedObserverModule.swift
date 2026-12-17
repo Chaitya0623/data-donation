@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import Network
 import ReplayKit
 import UIKit
 
@@ -15,7 +16,7 @@ public class FeedObserverModule: Module {
     Name("FeedObserver")
 
     AsyncFunction("getStatus") { () -> [String: Any] in
-      SnapshotQueue.status()
+      LoopbackClient.enabled ? LoopbackClient.status() : SnapshotQueue.status()
     }
 
     AsyncFunction("setCollecting") { (collecting: Bool) in
@@ -33,11 +34,11 @@ public class FeedObserverModule: Module {
     }.runOnQueue(.main)
 
     AsyncFunction("readBatch") { () -> [String: Any]? in
-      SnapshotQueue.readOldestBatch()
+      LoopbackClient.enabled ? LoopbackClient.readBatch() : SnapshotQueue.readOldestBatch()
     }
 
     AsyncFunction("acknowledgeBatch") { (id: String) -> Bool in
-      SnapshotQueue.acknowledge(id)
+      LoopbackClient.enabled ? LoopbackClient.acknowledge(id) : SnapshotQueue.acknowledge(id)
     }
 
     AsyncFunction("clearSnapshots") {
@@ -161,5 +162,93 @@ class BroadcastPickerView: ExpoView {
       button.setImage(nil, for: .normal)
       button.setImage(nil, for: .highlighted)
     }
+  }
+}
+
+/**
+ * Local test builds only: a free Apple account has no App Group, so the app
+ * asks the running broadcast for its snapshots over a loopback socket (see
+ * targets/broadcast/LoopbackServer.swift). Enabled only when the App Group is
+ * unavailable and this build carries an ArbiterLocalTestToken.
+ */
+enum LoopbackClient {
+  private static let port: UInt16 = 47213
+
+  private static var token: String? {
+    Bundle.main.object(forInfoDictionaryKey: "ArbiterLocalTestToken") as? String
+  }
+
+  static var enabled: Bool {
+    token != nil && FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SnapshotQueue.appGroup) == nil
+  }
+
+  static func status() -> [String: Any] {
+    if let data = request("status"),
+       let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+      return value
+    }
+    // No answer: the broadcast is not running.
+    return [
+      "serviceEnabled": false, "serviceConnected": false, "collecting": false, "batteryUnrestricted": true,
+      "pendingSnapshots": 0, "blockedScreens": 0, "droppedBecauseFull": 0, "lastCaptureAt": 0, "lastApp": NSNull(),
+    ]
+  }
+
+  static func readBatch() -> [String: Any]? {
+    guard let data = request("read") else { return nil }
+    return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+  }
+
+  static func acknowledge(_ id: String) -> Bool {
+    guard let data = request("ack \(id)") else { return false }
+    return String(data: data, encoding: .utf8) == "true"
+  }
+
+  /** One request, one response; nil if the broadcast does not answer within three seconds. */
+  private static func request(_ command: String) -> Data? {
+    guard let token, let port = NWEndpoint.Port(rawValue: port) else { return nil }
+    let connection = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
+    let queue = DispatchQueue(label: "org.simppl.arbiter.loopback.client")
+    let done = DispatchSemaphore(value: 0)
+    var buffer = Data()
+    var failed = false
+    var finished = false
+    let finish: (Bool) -> Void = { failure in
+      queue.async {
+        guard !finished else { return }
+        finished = true
+        failed = failure
+        done.signal()
+      }
+    }
+
+    func receive() {
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, complete, error in
+        if let data { buffer.append(data) }
+        if error != nil { finish(true) } else if complete { finish(false) } else { receive() }
+      }
+    }
+
+    connection.stateUpdateHandler = { state in
+      switch state {
+      case .ready:
+        connection.send(content: Data("\(token) \(command)".utf8), completion: .contentProcessed { error in
+          if error != nil { finish(true) } else { receive() }
+        })
+      case .failed, .waiting:
+        finish(true)
+      default:
+        break
+      }
+    }
+    connection.start(queue: queue)
+    let timedOut = done.wait(timeout: .now() + 3) == .timedOut
+    connection.cancel()
+    var result: Data?
+    queue.sync { result = timedOut || failed || buffer.isEmpty ? nil : buffer }
+    guard let result, String(data: result, encoding: .utf8) != "denied", String(data: result, encoding: .utf8) != "null" else {
+      return nil
+    }
+    return result
   }
 }
