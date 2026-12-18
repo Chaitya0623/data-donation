@@ -93,10 +93,9 @@ saved). Check both on a real iPhone.
 
 ## Build and test
 
-Needs **Xcode 16** on a Mac (this repo's Mac has only the Command Line Tools) or an **EAS build**,
-and an **Apple Developer account**: the extension and the shared App Group must be signed by a
-team. A paid membership is the reliable route; free accounts have limits on app groups and
-extensions.
+Step-by-step instructions (Xcode, signing, free-account test mode, troubleshooting) are in
+[build.md](build.md). In short: Xcode on a Mac or an EAS build, and an Apple account. A paid team
+is needed for the shared App Group; a free one works only in local test mode (above).
 
 1. Change `ios.bundleIdentifier` in `app.json` (and the App Group, in `app.json`,
    `targets/broadcast/SharedStore.swift` and `modules/feed-observer-ios/ios/FeedObserverModule.swift`)

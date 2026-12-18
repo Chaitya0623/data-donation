@@ -4,7 +4,10 @@ An Android app that records which **public** posts Instagram, X and YouTube show
 so they can donate that feed to Arbiter, just as the browser extension does on desktop. Facebook,
 TikTok, LinkedIn, Reddit and Truth Social are also read, as first drafts: they stay on the phone
 (see below). An iOS version (screen broadcast with on-device text recognition, X and Instagram)
-is written but not yet run on an iPhone: see [docs/ios.md](docs/ios.md).
+works on an iPhone but needs the donor to start it each session: see [docs/ios.md](docs/ios.md).
+
+- **Using the app** (donors and testers): [docs/using-the-app.md](docs/using-the-app.md)
+- **Building the demo yourself** (Android and iPhone): [docs/build.md](docs/build.md)
 
 ## How it works
 
@@ -50,6 +53,8 @@ and findings from the real-phone tests.
 | Key in secure storage, and scrubbed from errors | `src/state/storage.ts`, `src/core/arbiter.ts` (`scrub`) |
 
 ## Run it
+
+Full steps, including the standalone Android build and the iPhone: [docs/build.md](docs/build.md).
 
 Needs a device or emulator with Instagram and/or X installed, plus a JDK and the Android SDK. It
 doesn't work in Expo Go, which can't load the native module.
@@ -182,7 +187,7 @@ targets/broadcast/  iOS broadcast extension (Swift): text recognition, screen cl
 modules/feed-observer-ios/  iOS side of the FeedObserver module, and the broadcast picker
 ios-tests/          Swift tests for the screen classifier (scripts/test-ios.sh)
 test/               node --test suites
-docs/               API proposal for the Arbiter backend team
+docs/               using the app, building it, iOS, field notes, API proposal for the Arbiter backend team
 ```
 
 `android/` and `ios/` are generated and git-ignored. Change native code in `plugins/feed-observer/`,
@@ -190,8 +195,9 @@ docs/               API proposal for the Arbiter backend team
 
 ## Not built yet
 
-- **iOS on a real iPhone.** Written (see [docs/ios.md](docs/ios.md)), not yet built or tested:
-  needs Xcode 16 or EAS, and an Apple Developer team.
+- **An always-on iPhone version.** iOS only allows reading other apps during a broadcast the user
+  starts each time (see [docs/ios.md](docs/ios.md)). Tested on an iPhone 2026-12-17; not feasible
+  as the main route for donors. The app also can't stop a broadcast yet.
 - **Platform data exports** (Instagram's "posts viewed", TikTok's watch history) as a second,
   after-the-fact source. Arbiter's current rule says imported history is never uploaded, so this
   is a policy decision first.
