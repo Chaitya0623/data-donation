@@ -6,6 +6,10 @@ TikTok, LinkedIn, Reddit and Truth Social are also read, as first drafts: they s
 (see below). An iOS version (screen broadcast with on-device text recognition, X and Instagram)
 works on an iPhone but needs the donor to start it each session: see [docs/ios.md](docs/ios.md).
 
+[![30-second demo video: posts from five feeds collected into Arbiter on the phone](docs/media/arbiter-demo-poster.jpg)](docs/media/arbiter-demo.mp4)
+
+*30-second demo (click to play). Accounts and numbers in it are made up; TikTok and LinkedIn are first drafts.*
+
 - **Using the app** (donors and testers): [docs/using-the-app.md](docs/using-the-app.md)
 - **Building the demo yourself** (Android and iPhone): [docs/build.md](docs/build.md)
 
